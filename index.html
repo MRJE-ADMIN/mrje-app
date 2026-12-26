@@ -117,6 +117,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .ant b{display:block;font-size:17px}.ant small{color:var(--soft)}
 .nets{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}.net{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;font-weight:600;flex:1;min-width:120px}.net svg{width:26px;height:26px}
 .vid{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-bottom:10px;color:inherit;text-decoration:none}.vid .vi svg{width:40px;height:40px;display:block}.vid div{flex:1;min-width:0}.vid b{display:block}.vid small{opacity:.7}.vid .go{font-size:12px;font-weight:700;color:var(--accent,#c58b2a);text-align:right;max-width:90px}
+.thw{position:relative;flex:none}.thd{position:absolute;left:4px;bottom:4px;background:rgba(40,20,60,.85);color:#fff;border-radius:8px;padding:2px 6px;font-size:10px;line-height:1.1;text-align:center}.thd b{display:block;font-size:14px}
+.item .dt{display:block;font-size:12px;font-weight:600;color:var(--accent,#c58b2a);margin-bottom:2px}.item .dt::first-letter{text-transform:uppercase}
 .chip.sm{padding:5px 10px;font-size:12px}
 .album{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:14px}
 .album .ph{display:grid;gap:3px;height:210px}.album .ph.n1{grid-template-columns:1fr}.album .ph.n2{grid-template-columns:1fr 1fr}.album .ph.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
@@ -222,7 +224,7 @@ nav.tabs a svg{width:24px;height:24px}nav.tabs a.on{color:var(--vio2)}
     <h2>Pause Bible</h2>
     <p class="lead">Lundi au vendredi à 9h : exhortations du lundi au mercredi, études approfondies le jeudi et le vendredi.</p>
     <div id="progress" class="prog"></div>
-    <input class="search" id="q" type="search" placeholder="Rechercher un thème, un verset…" aria-label="Rechercher">
+    <input class="search" id="q" type="search" placeholder="Rechercher un thème, un verset, une date (ex. 13 décembre)…" aria-label="Rechercher">
     <div class="chips scroll" id="months"></div>
     <div class="chips" id="filters"></div>
     <p class="qtr" id="qtrName"></p>
@@ -489,12 +491,12 @@ function renderCal(){
   const q=$("#q").value.trim().toLowerCase();
   const list=SCHED.filter(e=>vis(e)&&(q?true:e.d.slice(0,7)===month)
     &&(filt==="Tout"||(filt==="Favoris"?favs.includes(e.d):filt==="Études"?e.k==="ET":e.k==="EX"))
-    &&(!q||(e.t+" "+(CONTENT[e.d]?CONTENT[e.d].r+" "+CONTENT[e.d].b.join(" "):"")).toLowerCase().includes(q)));
+    &&(!q||(e.t+" "+fmt(e.d,{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" "+e.d.split("-").reverse().join("/")+" "+(CONTENT[e.d]?CONTENT[e.d].r+" "+CONTENT[e.d].b.join(" "):"")).toLowerCase().includes(q)));
   $("#months").style.display=q?"none":"";
   const done=SCHED.filter(ready).length;
   $("#progress").innerHTML=`<div class="bar"><i style="width:${(done/SCHED.length*100).toFixed(1)}%"><\/i><\/div><small>${done} développements prêts sur ${SCHED.length} thèmes programmés<\/small>`;
   $("#qtrName").textContent=q?"Résultats de recherche":(list[0]||SCHED.find(e=>e.d.slice(0,7)===month)).q;
-  $("#calList").innerHTML=list.length?list.map(e=>`<li><button class="item" data-d="${e.d}">${CONTENT[e.d]&&CONTENT[e.d].photo?`<img class="th" src="${esc(CONTENT[e.d].photo)}" alt="">`:`<div class="day"><b>${fmt(e.d,{day:"numeric"})}<\/b><span>${esc(fmt(e.d,{weekday:"short"}))}<\/span><\/div>`}<div><h3>${esc(e.t)}<\/h3><p>${esc(lab(e))} · <span class="${ready(e)?"ok":"wait"}">${ready(e)?"Prêt":"En préparation"}<\/span><\/p><\/div><\/button><\/li>`).join(""):`<li class="empty">${filt==="Favoris"?"Touchez ♡ Favori sur un message pour le retrouver ici.":"Aucun thème ne correspond."}<\/li>`;
+  $("#calList").innerHTML=list.length?list.map(e=>`<li><button class="item" data-d="${e.d}">${CONTENT[e.d]&&CONTENT[e.d].photo?`<div class="thw"><img class="th" src="${esc(CONTENT[e.d].photo)}" alt=""><span class="thd"><b>${fmt(e.d,{day:"numeric"})}<\/b>${esc(fmt(e.d,{month:"short"}))}<\/span><\/div>`:`<div class="day"><b>${fmt(e.d,{day:"numeric"})}<\/b><span>${esc(fmt(e.d,{weekday:"short"}))}<\/span><\/div>`}<div><small class="dt">${esc(fmt(e.d,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}<\/small><h3>${esc(e.t)}<\/h3><p>${esc(lab(e))} · <span class="${ready(e)?"ok":"wait"}">${ready(e)?"Prêt":"En préparation"}<\/span><\/p><\/div><\/button><\/li>`).join(""):`<li class="empty">${filt==="Favoris"?"Touchez ♡ Favori sur un message pour le retrouver ici.":"Aucun thème ne correspond."}<\/li>`;
   $("#calList").querySelectorAll(".item").forEach(b=>b.onclick=()=>openMsg(b.dataset.d));
 }
 
