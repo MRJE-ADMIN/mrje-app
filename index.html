@@ -2134,10 +2134,16 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sess]");if
 
 applyRemote();
 renderHome();renderBible();renderEm();renderMonths();renderFilters();renderCal();renderProg();renderMem();renderAnt();route();
+/* images : si elles ne sont pas dans img/, les chercher à la racine du site */
+(function(){let n=0,ch=false;const l=Object.values(CONTENT).filter(c=>c&&c.photo&&/^img\//.test(c.photo));
+l.forEach(c=>{const i=new Image();i.onload=()=>{if(++n===l.length&&ch){renderHome();renderCal()}};
+i.onerror=()=>{c.photo=c.photo.replace(/^img\//,"");ch=true;if(++n===l.length){renderHome();renderCal()}};i.src=c.photo})})();
 setInterval(renderNext,60000);
 if(location.protocol.startsWith("http"))loadRemote();
 }
 
 </script>
+<script>/* si une image manque dans img/, la chercher à la racine du site (et inversement) */
+document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG"||t.dataset.alt)return;t.dataset.alt=1;var s=t.getAttribute("src")||"";if(/^(\.\/)?img\//.test(s))t.src=s.replace(/^(\.\/)?img\//,"");else if(/^[A-Z]{3}\d+\.jpg/.test(s))t.src="img/"+s},true);</script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});</script></body>
 </html>
