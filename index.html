@@ -175,7 +175,9 @@ nav.tabs a svg{width:24px;height:24px}nav.tabs a.on{color:var(--vio2)}
 .sess{background:#fff;border:1px solid #eadff3;border-radius:14px;margin:8px 0;padding:0 14px}.sess summary{cursor:pointer;padding:12px 0;list-style:none;display:flex;flex-direction:column;gap:2px}.sess summary::-webkit-details-marker{display:none}.sess .sd{font-size:12px;text-transform:capitalize;color:#8a6aa6}.sess b{font-size:16px;color:#2e1645}.sess[open]{box-shadow:0 6px 18px rgba(46,22,69,.12)}.sess h4{margin:12px 0 6px;color:#4f2770}.sess ol{padding-left:20px;margin:0 0 12px}.sess li{margin:4px 0}.sess .refs{font-weight:600;color:#4f2770}.sess .wa-btn{margin:4px 0 14px}.sess-k{margin:18px 0 6px;font:600 12px Fira Sans,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#c47a1c}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4f2770">
-<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>try{var t=localStorage.getItem("mrje_theme")||"light";if(t!=="auto")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
+
+<link rel="icon" href="mrje-icon-192.png"><link rel="apple-touch-icon" href="mrje-apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MRJE">
 <meta property="og:title" content="MRJE – Pause Bible"><meta property="og:description" content="L'application du Mouvement de Réveil des Jeunes Évangélistes"><meta property="og:image" content="icons/icon-512.png">
 </head>
@@ -292,6 +294,7 @@ nav.tabs a svg{width:24px;height:24px}nav.tabs a.on{color:var(--vio2)}
     <h2>Réglages</h2>
     <div class="card set"><label for="myAnt">Mon antenne</label><select id="myAnt"></select>
       <p class="note">Les horaires s'affichent à l'heure de votre pays, et le programme met en avant votre antenne.</p></div>
+    <div class="card set"><label for="thm">Apparence</label><select id="thm"><option value="light">Clair</option><option value="dark">Sombre</option><option value="auto">Comme le téléphone</option></select></div>
     <div class="card set"><label for="fs">Taille du texte</label><input type="range" id="fs" min="15" max="23" value="17"></div>
     <div class="card set"><label>Notifications</label>
       <label class="chk"><input type="checkbox" data-rem="pb" checked> Pause Bible (lundi au vendredi)</label>
@@ -2271,5 +2274,59 @@ if(location.protocol.startsWith("http"))loadRemote();
 </script>
 <script>/* si une image manque dans img/, la chercher à la racine du site (et inversement) */
 document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG"||t.dataset.alt)return;t.dataset.alt=1;var s=t.getAttribute("src")||"";if(/^(\.\/)?img\//.test(s))t.src=s.replace(/^(\.\/)?img\//,"");else if(/^[A-Z]{3}\d+\.jpg/.test(s))t.src="img/"+s},true);</script>
-<script>if("serviceWorker" in navigator)addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});</script></body>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});</script><style>
+.pwbox{position:relative;display:block}.pwbox input{width:100%;padding-right:48px!important;box-sizing:border-box}
+.pweye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:inherit;opacity:.65;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.pweye svg{width:22px;height:22px}
+</style>
+<script>
+/* Apparence (clair par défaut) */
+(function(){var sel=document.getElementById("thm");if(!sel)return;var cur="light";try{cur=localStorage.getItem("mrje_theme")||"light"}catch(e){}
+  sel.value=cur;sel.onchange=function(){try{localStorage.setItem("mrje_theme",sel.value)}catch(e){}
+    if(sel.value==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=sel.value}})();
+
+/* Œil pour afficher / masquer le mot de passe */
+(function(){
+  var OPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var SHUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function add(inp){if(inp.dataset.eye)return;inp.dataset.eye=1;
+    var w=document.createElement("span");w.className="pwbox";inp.parentNode.insertBefore(w,inp);w.appendChild(inp);
+    var b=document.createElement("button");b.type="button";b.className="pweye";b.setAttribute("aria-label","Afficher le mot de passe");b.innerHTML=OPEN;
+    b.onclick=function(){var sh=inp.type==="password";inp.type=sh?"text":"password";b.innerHTML=sh?SHUT:OPEN;
+      b.setAttribute("aria-label",sh?"Masquer le mot de passe":"Afficher le mot de passe");inp.focus()};w.appendChild(b)}
+  function scan(){document.querySelectorAll('input[type=password]').forEach(add)}
+  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan();
+})();
+
+/* Garder ce qui a été tapé quand on quitte l'appli un moment (copier un numéro sur WhatsApp, etc.) */
+(function(){
+  var KEY="mrje_brouillon",TTL=30*60*1000,mem={};
+  function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||"{}");if(Date.now()-(d.t||0)>TTL)return {};return d.v||{}}catch(e){return {}}}
+  var draft=load();
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({t:Date.now(),v:draft}))}catch(e){}}
+  function ok(el){return el.id&&el.closest&&el.closest("#admin")&&!el.closest("#fMsg")&&el.type!=="file"&&el.type!=="checkbox"&&el.type!=="submit"}
+  document.addEventListener("input",function(e){var el=e.target;if(!ok(el))return;
+    if(el.dataset.eye||el.autocomplete==="current-password"||el.autocomplete==="new-password"){mem[el.id]=el.value;return}
+    draft[el.id]=el.value;save()},true);
+  document.addEventListener("change",function(e){var el=e.target;if(ok(el)&&el.tagName==="SELECT"){draft[el.id]=el.value;save()}},true);
+  document.addEventListener("submit",function(e){var f=e.target;if(!f.querySelectorAll)return;
+    setTimeout(function(){f.querySelectorAll("[id]").forEach(function(el){delete draft[el.id];delete mem[el.id]});save()},0)},true);
+  function restore(){var root=document.getElementById("admin");if(!root)return;
+    root.querySelectorAll("input[id],textarea[id],select[id]").forEach(function(el){if(!ok(el))return;
+      var v=(el.id in mem)?mem[el.id]:draft[el.id];if(v==null||v==="")return;
+      if(el.value===el.defaultValue||el.value===""){if(el.value!==v)el.value=v}})}
+  var ad=document.getElementById("admin");if(ad)new MutationObserver(restore).observe(ad,{childList:true,subtree:true});
+
+  /* Revenir au même endroit si l'appli a été fermée par le téléphone */
+  var SK="mrje_position";
+  function pos(){try{localStorage.setItem(SK,JSON.stringify({t:Date.now(),h:location.hash,y:window.scrollY}))}catch(e){}}
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")pos()});
+  window.addEventListener("pagehide",pos);
+  try{var p=JSON.parse(localStorage.getItem(SK)||"null");
+    if(p&&Date.now()-p.t<TTL){
+      if(!location.hash&&p.h&&p.h!=="#accueil"){location.hash=p.h}
+      if(p.h===location.hash&&p.y>0)setTimeout(function(){window.scrollTo(0,p.y)},400)}}catch(e){}
+})();
+</script>
+</body>
 </html>

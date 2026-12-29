@@ -1,6 +1,6 @@
 // MRJE – fonctionnement hors connexion
-const V='mrje-v9';
-const CORE=['./','index.html','logo.png','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','img/EXH01.jpg','img/ETU01.jpg'];
+const V='mrje-v10';
+const CORE=['./','index.html','logo.png','manifest.webmanifest','mrje-icon-192.png','mrje-icon-512.png','mrje-icon-maskable-512.png','img/EXH01.jpg','img/ETU01.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
@@ -14,7 +14,7 @@ self.addEventListener('fetch',e=>{
 // Notifications push
 self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{}}catch(_){d={body:e.data&&e.data.text()}}
-  e.waitUntil(self.registration.showNotification(d.title||'MRJE',{body:d.body||'',icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:d.tag||undefined,renotify:!!d.tag,data:{url:d.url||'./'}}));
+  e.waitUntil(self.registration.showNotification(d.title||'MRJE',{body:d.body||'',icon:'mrje-icon-192.png',badge:'mrje-icon-192.png',tag:d.tag||undefined,renotify:!!d.tag,data:{url:d.url||'./'}}));
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
