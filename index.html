@@ -174,10 +174,10 @@ nav.tabs a svg{width:24px;height:24px}nav.tabs a.on{color:var(--vio2)}
 .pushc{display:flex;gap:10px;align-items:center;background:var(--card,#fff);border:1.5px solid #6b3fa0;border-radius:14px;padding:12px 12px 12px 14px;margin:12px 0;position:relative}.pushc>div{flex:1}.pushc b{display:block;font-size:15px}.pushc small{display:block;opacity:.8;margin-top:3px;line-height:1.35}.pushc .btnp{width:auto;margin:0;padding:9px 14px}.pushc .x{background:none;border:0;font-size:22px;line-height:1;opacity:.5;padding:0 2px;align-self:flex-start;color:inherit}
 .sess{background:#fff;border:1px solid #eadff3;border-radius:14px;margin:8px 0;padding:0 14px}.sess summary{cursor:pointer;padding:12px 0;list-style:none;display:flex;flex-direction:column;gap:2px}.sess summary::-webkit-details-marker{display:none}.sess .sd{font-size:12px;text-transform:capitalize;color:#8a6aa6}.sess b{font-size:16px;color:#2e1645}.sess[open]{box-shadow:0 6px 18px rgba(46,22,69,.12)}.sess h4{margin:12px 0 6px;color:#4f2770}.sess ol{padding-left:20px;margin:0 0 12px}.sess li{margin:4px 0}.sess .refs{font-weight:600;color:#4f2770}.sess .wa-btn{margin:4px 0 14px}.sess-k{margin:18px 0 6px;font:600 12px Fira Sans,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#c47a1c}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4f2770">
+<link rel="manifest" href="manifest.webmanifest?v=2"><meta name="theme-color" content="#4f2770">
 <script>try{var t=localStorage.getItem("mrje_theme")||"light";if(t!=="auto")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
 
-<link rel="icon" href="mrje-icon-192.png"><link rel="apple-touch-icon" href="mrje-apple-touch-icon.png">
+<link rel="icon" href="mrje-icon-192.png?v=2"><link rel="apple-touch-icon" href="mrje-apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MRJE">
 <meta property="og:title" content="MRJE – Pause Bible"><meta property="og:description" content="L'application du Mouvement de Réveil des Jeunes Évangélistes"><meta property="og:image" content="icons/icon-512.png">
 </head>
@@ -412,6 +412,7 @@ function bodyHTML(c){
     return `<p>${esc(p)}<\/p>`}).join("");
 }
 function renderMessage(){
+  try{track("message",curD)}catch(e){}
   const i=SCHED.findIndex(x=>x.d===curD),e=SCHED[i],c=CONTENT[e.d],fav=favs.includes(e.d);
   if(!vis(e)){curD=featured;return renderMessage()}
   const prev=SCHED[i-1],next=vis(SCHED[i+1])?SCHED[i+1]:null;
@@ -425,11 +426,12 @@ function renderMessage(){
     h+=`<div class="actions">
       <button class="act primary" id="aListen">${AI.play}<span>Écouter<\/span><\/button>
       <a class="act" href="https://wa.me/?text=${encodeURIComponent(plain(e))}" target="_blank" rel="noopener">${AI.wa}<span>WhatsApp<\/span><\/a>
+      <button class="act" data-sh="msg" data-d="${e.d}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/><\/svg><span>Partager<\/span><\/button>
       <button class="act" id="aCopy">${AI.copy}<span>Copier<\/span><\/button>
       <button class="act" id="aFav" aria-pressed="${fav}">${AI.heart}<span>${fav?"Enregistré":"Favori"}<\/span><\/button><\/div>
     ${c.audio?`<div class="player"><div class="ph">${AI.play}<div><b>Émission audio<\/b><small>${esc(c.audio.by||"")}${c.audio.dur?" · "+esc(c.audio.dur):""}<\/small><\/div><\/div>
       <audio id="aud" controls preload="none" src="${esc(c.audio.src)}"><\/audio>
-      <div class="pspeed"><span>Vitesse<\/span>${[1,1.25,1.5].map(s=>`<button class="chip sp${s===1?" on":""}" data-s="${s}">×${s}<\/button>`).join("")}<a class="chip" href="${esc(c.audio.src)}" download>Télécharger<\/a><\/div><\/div>`:""}
+      <div class="pspeed"><span>Vitesse<\/span>${[1,1.25,1.5].map(s=>`<button class="chip sp${s===1?" on":""}" data-s="${s}">×${s}<\/button>`).join("")}<button class="chip" data-dla="${esc(c.audio.src)}" data-n="${esc("MRJE-Pause-Bible-"+e.d)}">⬇️ Télécharger l'audio<\/button><\/div><\/div>`:""}
     ${c.v?`<blockquote class="verse">${esc(c.v)}<cite>${esc(c.r)} · Louis Segond 1910<\/cite><\/blockquote>`:""}
     <div class="body">${bodyHTML(c)}<\/div>
     ${c.src?`<p class="src">Source des faits cités : ${esc(c.src)}<\/p>`:""}
@@ -508,7 +510,7 @@ function renderCal(){
 /* ---------- Bible en un an ---------- */
 let readS=store.get("mrje_read",{});
 const isRead=(d,k)=>!!(readS[d]&&readS[d][k]);
-function setRead(d,k,v){readS[d]=readS[d]||{};readS[d][k]=v;store.set("mrje_read",readS)}
+function setRead(d,k,v){readS[d]=readS[d]||{};readS[d][k]=v;store.set("mrje_read",readS);if(v)try{track("bible",d+"-"+k)}catch(e){}}
 const bookIco='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/><\/svg>';
 function readHTML(d,title){
   const i=BIDX[d];if(i===undefined)return "";const r=BIBLE[i];
@@ -587,7 +589,7 @@ function renderMem(){
   if(!l.length){$("#memList").innerHTML=`<div class="empty"><b>${all.length?"Aucun album dans cette rubrique.":"Les premiers albums arrivent bientôt."}<\/b>Après chaque sortie du mercredi ou chaque visite aux frères et aux malades, un responsable publie ici les photos et un petit récit.<\/div>`;return}
   $("#memList").innerHTML=l.map(a=>{const ph=a.photos||[],n=ph.length;
     const grid=n?`<div class="ph n${Math.min(n,3)}">${ph.slice(0,3).map((u,i)=>`<img src="${esc(u)}" alt="" loading="lazy" data-al="${a.id}" data-i="${i}">`).join("")}${n>3?`<span class="more">+${n-3}<\/span>`:""}<\/div>`:"";
-    return `<div class="album">${grid}<div class="tx"><b>${esc(a.titre)}<\/b><small>${esc(fmt(a.date,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}${a.lieu?" · "+esc(a.lieu):""}${a.antenne?" · antenne de "+esc(a.antenne):""}<\/small>${a.texte?`<p style="margin:8px 0 0;white-space:pre-line">${esc(a.texte)}<\/p>`:""}<span class="tag">${esc(a.type)}<\/span>${n?`<span class="tag">${n} photo${n>1?"s":""}<\/span>`:""}${a.video?`<a class="tag" href="${esc(a.video)}" target="_blank" rel="noopener">▶ Voir la vidéo<\/a>`:""}<\/div><\/div>`}).join("");
+    return `<div class="album">${grid}<div class="tx"><b>${esc(a.titre)}<\/b><small>${esc(fmt(a.date,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}${a.lieu?" · "+esc(a.lieu):""}${a.antenne?" · antenne de "+esc(a.antenne):""}<\/small>${a.texte?`<p style="margin:8px 0 0;white-space:pre-line">${esc(a.texte)}<\/p>`:""}<span class="tag">${esc(a.type)}<\/span>${n?`<span class="tag">${n} photo${n>1?"s":""}<\/span>`:""}${a.video?`<a class="tag" href="${esc(a.video)}" target="_blank" rel="noopener">▶ Voir la vidéo<\/a>`:""}<button class="shb" data-sh="mem" data-id="${a.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/><\/svg> Partager<\/button><\/div><\/div>`}).join("");
   $("#memList").querySelectorAll("[data-al]").forEach(im=>im.onclick=()=>openViewer(all.find(a=>String(a.id)===im.dataset.al).photos,+im.dataset.i));
 }
 /* Vidéos et réseaux sociaux : liens qui ouvrent Facebook, YouTube ou TikTok */
@@ -760,7 +762,7 @@ function annoncesHTML(){
   const now=Date.now()-6*36e5;
   const l=(REMOTE.annonces||[]).filter(a=>!a.quand||new Date(a.quand).getTime()>now);
   if(!l.length)return "";
-  return `<h3 class="sub">Annonces<\/h3><div class="ann">${l.map(a=>`<div class="annc">${a.emission?`<span class="k">${esc(a.emission)}<\/span>`:""}<b>${esc(a.titre)}<\/b>${a.quand?`<small>${esc(new Date(a.quand).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}))}<\/small>`:""}${a.texte?`<p>${esc(a.texte)}<\/p>`:""}${a.lien?`<a class="go2" href="${esc(a.lien)}" target="_blank" rel="noopener">Ouvrir le lien<\/a>`:""}<\/div>`).join("")}<\/div>`;
+  return `<h3 class="sub">Annonces<\/h3><div class="ann">${l.map(a=>`<div class="annc">${a.emission?`<span class="k">${esc(a.emission)}<\/span>`:""}<b>${esc(a.titre)}<\/b>${a.quand?`<small>${esc(new Date(a.quand).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}))}<\/small>`:""}${a.texte?`<p>${esc(a.texte)}<\/p>`:""}${a.lien?`<a class="go2" href="${esc(a.lien)}" target="_blank" rel="noopener">Ouvrir le lien<\/a>`:""}<button class="shb" data-sh="ann" data-id="${a.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/><\/svg> Partager<\/button><\/div>`).join("")}<\/div>`;
 }
 
 /* ---------- Espace administrateur (accès caché) ---------- */
@@ -807,7 +809,7 @@ function renderAdmin(){
       catch(e){$("#admMsg").textContent=/rate|seconds/i.test(e.message)?"Trop de demandes. Réessayez dans une heure.":e.message}};
     return;
   }
-  const tabs=[["annonce","📢 Annonce"],["audio","🎧 Audio"],["message","📖 Message"],["direct","🔴 Direct"],["memorial","📷 Mémorial"],["videos","🎬 Vidéos"],["temoignages","💬 Témoignages"],["dons","💝 Dons et contacts"]];
+  const tabs=[["annonce","📢 Annonce"],["audio","🎧 Audio"],["message","📖 Message"],["direct","🔴 Direct"],["memorial","📷 Mémorial"],["videos","🎬 Vidéos"],["temoignages","💬 Témoignages"],["dons","💝 Dons et contacts"],["stats","📊 Statistiques"],["vmaker","🎞️ Audio → Vidéo"]];
   v.innerHTML=`<button class="back" data-back="mrje">← Retour<\/button>
   <h2 class="adm-h">Espace administrateur<\/h2>
   <p class="note">Connecté : ${esc(SESS.email||"")} · <a href="#admin" id="admPwL">Changer mon mot de passe<\/a> · <a href="#admin" id="admOut">Se déconnecter<\/a><\/p>
@@ -817,7 +819,7 @@ function renderAdmin(){
   $("#admOut").onclick=ev=>{ev.preventDefault();logout();renderAdmin();try{renderMonths();renderCal()}catch(e){};toast("Déconnecté")};
   $("#admPwL").onclick=ev=>{ev.preventDefault();admTab="pw";renderAdmin()};
   v.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{admTab=b.dataset.t;renderAdmin()});
-  ({annonce:admAnnonce,audio:admAudio,message:admMessage,direct:admDirect,memorial:admMemorial,videos:admVideos,temoignages:admTem,dons:admDons})[admTab]();
+  ({annonce:admAnnonce,audio:admAudio,message:admMessage,direct:admDirect,memorial:admMemorial,videos:admVideos,temoignages:admTem,dons:admDons,stats:admStats,vmaker:admVMaker})[admTab]();
 }
 const msg=t=>{const e=$("#admMsg");if(e)e.textContent=t};
 const EMIS=["Pause Bible","Prière et intercession","Jésus guérit toujours","Évangélisation","Autre"];
@@ -1026,7 +1028,7 @@ function renderTem(){
     <p class="note">Chaque témoignage est lu par un responsable avant d'être publié. Si besoin, nous vous recontacterons.</p>`
   :`<button class="btnp" id="tOpen">✍️ Partager mon témoignage</button>`}
   <h3 class="sub">Ils témoignent</h3>
-  ${l.length?l.map(t=>`<div class="temc"><p>${esc(t.texte||"").replace(/\n/g,"<br>")}</p>${t.audio?`<audio controls preload="none" src="${esc(t.audio)}"></audio>`:""}<small><b>${esc(t.nom||"Anonyme")}</b>${t.eglise?" · "+esc(t.eglise):""}${t.ville?" · "+esc(t.ville):""}${(t.publie_le||t.created_at)?" · "+esc(fmt(String(t.publie_le||t.created_at).slice(0,10),{day:"numeric",month:"long",year:"numeric"})):""}</small></div>`).join("")
+  ${l.length?l.map(t=>`<div class="temc"><p>${esc(t.texte||"").replace(/\n/g,"<br>")}</p>${t.audio?`<audio controls preload="none" src="${esc(t.audio)}"></audio><button class="shb" data-dla="${esc(t.audio)}" data-n="MRJE-temoignage-${t.id}">⬇️ Télécharger</button>`:""}<button class="shb" data-sh="tem" data-id="${t.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg> Partager</button><small><b>${esc(t.nom||"Anonyme")}</b>${t.eglise?" · "+esc(t.eglise):""}${t.ville?" · "+esc(t.ville):""}${(t.publie_le||t.created_at)?" · "+esc(fmt(String(t.publie_le||t.created_at).slice(0,10),{day:"numeric",month:"long",year:"numeric"})):""}</small></div>`).join("")
    :`<div class="empty"><b>Les premiers témoignages arrivent bientôt.</b>Dieu a fait quelque chose dans votre vie ? Partagez-le pour encourager les autres.</div>`}`;
   bindBack(v);
   if($("#tOpen"))$("#tOpen").onclick=()=>{temForm=true;renderTem();$("#tN").focus()};
@@ -1164,6 +1166,199 @@ function admDons(){
         toast("Enregistré");await loadRemote();renderAdmin();msg("Enregistré. Les pages « Soutenir l'œuvre » et « Nous contacter » sont à jour.")}catch(e){msg(e.message)}};
   };draw();
 }
+/* ================= Statistiques (anonymes) ================= */
+function devId(){let i=store.get("mrje_id",null);if(!i){i=(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16)}));store.set("mrje_id",i)}return i}
+function track(type,ref){if(!location.protocol.startsWith("http")||!ref)return;
+  const k="mrje_tr_"+type+"_"+ref+"_"+todayISO;try{if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch(e){}
+  sb("/rest/v1/rpc/mrje_lu",{method:"POST",body:{p_id:devId(),p_type:type,p_ref:String(ref)}}).catch(()=>{})}
+(function(){if(!location.protocol.startsWith("http"))return;try{if(sessionStorage.getItem("mrje_ping"))return;sessionStorage.setItem("mrje_ping","1")}catch(e){}
+  const app=!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+  setTimeout(()=>sb("/rest/v1/rpc/mrje_ping",{method:"POST",body:{p_id:devId(),p_app:app,p_ant:String(myAnt||"")}}).catch(()=>{}),1500)})();
+async function admStats(){
+  $("#admBody").innerHTML=`<p class="note">Chargement…</p>`;
+  let st;try{st=await sb("/rest/v1/rpc/mrje_stats",{method:"POST",auth:true,body:{}})}catch(e){$("#admBody").innerHTML=`<p class="note">${esc(e.message)}<br>Avez-vous lancé le fichier MRJE_statistiques.sql dans Supabase ?</p>`;return}
+  const n=x=>Number(x||0).toLocaleString("fr-FR");
+  const tile=(v,l,c)=>`<div class="stt ${c||""}"><b>${n(v)}</b><small>${l}</small></div>`;
+  const tops=(st.top_messages||[]).map(t=>{const e=SCHED.find(x=>x.d===t.ref);return `<li><span>${e?esc(e.t):esc(t.ref)}<small>${esc(fmt(t.ref,{weekday:"short",day:"numeric",month:"short"}))}</small></span><b>${n(t.nb)}</b></li>`}).join("");
+  const jours=(st.jours||[]);const mx=Math.max(1,...jours.map(j=>j.nb));
+  $("#admBody").innerHTML=`<h3 class="sub">Les téléphones</h3><div class="stg">
+    ${tile(st.total,"téléphones ont ouvert l'appli","big")}${tile(st.installes,"l'ont installée sur l'écran d'accueil")}
+    ${tile(st.notifs,"ont activé les notifications")}${tile(st.actifs_auj,"actifs aujourd'hui")}${tile(st.actifs_7j,"actifs ces 7 derniers jours")}${tile(st.nouveaux_7j,"nouveaux cette semaine")}</div>
+    <h3 class="sub">La lecture</h3><div class="stg">
+    ${tile(st.lus_auj,"lectures de messages aujourd'hui")}${tile(st.lus_7j,"lectures de messages en 7 jours")}${tile(st.bible_7j,"lectures « Bible en un an » cochées en 7 jours")}${tile(st.lecteurs_7j,"personnes ont lu au moins un message en 7 jours")}</div>
+    ${jours.length?`<h3 class="sub">Téléphones actifs, 14 derniers jours</h3><div class="stbars">${jours.map(j=>`<div title="${esc(j.jour)} : ${j.nb}"><i style="height:${Math.round(j.nb/mx*100)}%"></i><small>${+j.jour.slice(8)}</small></div>`).join("")}</div>`:""}
+    ${tops?`<h3 class="sub">Messages les plus lus (7 jours)</h3><ul class="sttop">${tops}</ul>`:""}
+    <p class="note">Les chiffres sont anonymes : chaque téléphone est compté une seule fois, sans nom ni numéro. Le comptage a commencé avec cette mise à jour.</p>
+    <button class="chip" id="stRef">🔄 Actualiser</button>`;
+  $("#stRef").onclick=admStats;
+}
+
+/* ================= Lire la Bible dans l'appli ================= */
+const LIVRES=["Genèse","Exode","Lévitique","Nombres","Deutéronome","Josué","Juges","Ruth","1 Samuel","2 Samuel","1 Rois","2 Rois","1 Chroniques","2 Chroniques","Esdras","Néhémie","Esther","Job","Psaume","Proverbes","Ecclésiaste","Cantique des cantiques","Ésaïe","Jérémie","Lamentations","Ézéchiel","Daniel","Osée","Joël","Amos","Abdias","Jonas","Michée","Nahum","Habacuc","Sophonie","Aggée","Zacharie","Malachie","Matthieu","Marc","Luc","Jean","Actes","Romains","1 Corinthiens","2 Corinthiens","Galates","Éphésiens","Philippiens","Colossiens","1 Thessaloniciens","2 Thessaloniciens","1 Timothée","2 Timothée","Tite","Philémon","Hébreux","Jacques","1 Pierre","2 Pierre","1 Jean","2 Jean","3 Jean","Jude","Apocalypse"];
+const USFM="GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV".split(" ");
+function parsePass(txt){const out=[];
+  String(txt).split(/\s*·\s*/).forEach(p=>{const m=p.trim().match(/^(.+?) (\d+)(?:\.(\d+)-(\d+)|-(\d+))?$/);if(!m)return;
+    const b=LIVRES.indexOf(m[1].replace(/^Psaumes$/,"Psaume"))+1;if(!b)return;const c1=+m[2],c2=m[5]?+m[5]:c1;
+    for(let c=c1;c<=c2;c++)out.push({b,c,v1:m[3]?+m[3]:null,v2:m[4]?+m[4]:null,nom:m[1]})});return out}
+async function getChap(b,c){const k="mrje_lsg_"+b+"_"+c;const h=store.get(k,null);if(h)return h;
+  const r=await fetch(`https://api.getbible.net/v2/ls1910/${b}/${c}.json`);if(!r.ok)throw new Error("Erreur "+r.status);
+  const j=await r.json();const v=(j.verses||[]).map(x=>[x.verse,String(x.text||"").trim()]);if(!v.length)throw new Error("vide");store.set(k,v);return v}
+async function openReader(txt,d,k){
+  let ov=$("#reader");if(!ov){ov=document.createElement("div");ov.id="reader";document.body.appendChild(ov)}
+  const ps=parsePass(txt),lu=d&&k&&isRead(d,k);
+  ov.innerHTML=`<div class="rdh"><button class="vx" aria-label="Fermer">✕</button><div><small>${d?esc((k==="m"?"☀ Lecture du matin":"☾ Lecture du soir")+" · "+fmt(d,{day:"numeric",month:"long"})):"Lecture"}</small><b>${esc(txt)}</b></div></div>
+    <div class="rdb" id="rdBody"><p class="note">Chargement du texte…</p></div>
+    ${d&&k?`<div class="rdf"><button class="btnp" id="rdDone">${lu?"✓ Lecture déjà cochée":"✓ J'ai lu, cocher cette lecture"}</button></div>`:""}`;
+  document.body.classList.add("noscroll");
+  const close=()=>{ov.remove();document.body.classList.remove("noscroll");if(location.hash==="#lecture")history.back()};
+  ov.querySelector(".vx").onclick=close;
+  if(location.hash!=="#lecture"){history.pushState(null,"",location.href.split("#")[0]+"#lecture");window.addEventListener("popstate",function f(){window.removeEventListener("popstate",f);if($("#reader")){$("#reader").remove();document.body.classList.remove("noscroll")}})}
+  if($("#rdDone"))$("#rdDone").onclick=()=>{setRead(d,k,true);document.querySelectorAll(`[data-rd="${d}"][data-rk="${k}"]`).forEach(x=>x.checked=true);try{renderBibleProg()}catch(e){}toast("Lecture cochée. Que Dieu bénisse sa Parole en vous !");close()};
+  let html="";
+  try{for(const p of ps){const vs=await getChap(p.b,p.c);
+      const sel=vs.filter(([n])=>!p.v1||(n>=p.v1&&n<=p.v2));
+      html+=`<h3>${esc(p.nom)} ${p.c}${p.v1?"."+p.v1+"-"+p.v2:""}</h3><p class="vv">${sel.map(([n,t])=>`<sup>${n}</sup>${esc(t)}`).join(" ")}</p>`;
+      $("#rdBody").innerHTML=html+(p===ps[ps.length-1]?"":`<p class="note">Chargement…</p>`)}
+    $("#rdBody").innerHTML=html+`<p class="note">Bible Louis Segond 1910.</p>`;$("#rdBody").scrollTop=0}
+  catch(e){const p=ps[0];const u=p?`https://www.bible.com/fr/bible/93/${USFM[p.b-1]}.${p.c}.LSG`:"https://www.bible.com/fr/bible/93/GEN.1.LSG";
+    $("#rdBody").innerHTML=html+`<div class="empty"><b>Le texte n'a pas pu être chargé.</b>Vérifiez votre connexion internet. Une fois lu avec internet, un chapitre reste disponible même hors connexion.<br><br><a class="wa-btn" href="${u}" target="_blank" rel="noopener">Ouvrir ${esc(txt)} sur bible.com</a></div>`}
+}
+document.addEventListener("click",e=>{const r=e.target.closest&&e.target.closest(".rrow .rp");if(!r)return;e.preventDefault();e.stopPropagation();
+  const c=r.closest(".rrow").querySelector("input[data-rd]");openReader(r.textContent.trim(),c&&c.dataset.rd,c&&c.dataset.rk)},true);
+/* ================= Partager (WhatsApp, Facebook, TikTok…) ================= */
+const APPURL=location.href.split("#")[0].split("?")[0].replace(/index\.html$/,"");
+async function fileFrom(u,name){try{const r=await fetch(u);if(!r.ok)return null;const b=await r.blob();return new File([b],name,{type:b.type||"application/octet-stream"})}catch(e){return null}}
+async function shareIt(o){
+  const url=APPURL+(o.h||""),text=(o.x||"").trim()+"\n\n👉 Application du MRJE : "+url;
+  if(navigator.share){
+    try{let files=[];if(o.f){toast("Préparation du partage…");for(const [u,n] of o.f){const f=await fileFrom(u,n);if(f)files.push(f)}}
+      if(files.length&&navigator.canShare&&navigator.canShare({files})){await navigator.share({title:o.t,text,files});return}
+      await navigator.share({title:o.t,text,url});return}
+    catch(e){if(e&&e.name==="AbortError")return}}
+  shareSheet(o.t,text,url);
+}
+function shareSheet(t,text,url){
+  let d=$("#shSheet");if(d)d.remove();d=document.createElement("div");d.id="shSheet";
+  d.innerHTML=`<div class="shin"><b>Partager</b><small>${esc(t||"")}</small>
+    <a class="shrow wa" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">WhatsApp</a>
+    <a class="shrow fb" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}" target="_blank" rel="noopener">Facebook</a>
+    <button class="shrow cp">📋 Copier le texte (pour TikTok, Messenger…)</button><button class="shrow x">Fermer</button></div>`;
+  document.body.appendChild(d);d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector(".x").onclick=()=>d.remove();
+  d.querySelector(".cp").onclick=async()=>{try{await navigator.clipboard.writeText(text);toast("Texte copié")}catch(e){prompt("Copiez le texte :",text)}d.remove()};
+}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-sh]");if(!b)return;e.preventDefault();e.stopPropagation();
+  const k=b.dataset.sh,id=b.dataset.id;
+  try{
+    if(k==="msg"){const ev=SCHED.find(x=>x.d===b.dataset.d),c=CONTENT[b.dataset.d]||{};
+      shareIt({t:ev.t,x:`📖 MRJE · Pause Bible\n*${ev.t}*\n${fmt(ev.d,{weekday:"long",day:"numeric",month:"long"})}${c.v?`\n\n« ${c.v} » (${c.r})`:""}\n\nLisez le message complet dans l'application :`,h:"#message/"+ev.d,f:c.photo?[[new URL(c.photo,APPURL).href,"pause-bible.jpg"]]:null});return}
+    if(k==="mem"){const a=(REMOTE.memorial||[]).find(x=>String(x.id)===id);if(!a)return;
+      shareIt({t:a.titre,x:`📷 MRJE · ${a.type||"Mémorial"}\n*${a.titre}*\n${fmt(a.date,{day:"numeric",month:"long",year:"numeric"})}${a.lieu?" · "+a.lieu:""}${a.texte?"\n\n"+a.texte:""}`,h:"#memorial",f:(a.photos||[]).slice(0,4).map((u,i)=>[u,"mrje-"+(i+1)+".jpg"])});return}
+    if(k==="ann"){const a=(REMOTE.annonces||[]).find(x=>String(x.id)===id);if(!a)return;
+      shareIt({t:a.titre,x:`📢 MRJE${a.emission?" · "+a.emission:""}\n*${a.titre}*${a.quand?"\n🗓️ "+new Date(a.quand).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):""}${a.texte?"\n\n"+a.texte:""}${a.lien?"\n\n🔗 "+a.lien:""}`,h:""});return}
+    if(k==="tem"){const t=(REMOTE.temoignages||[]).find(x=>String(x.id)===id);if(!t)return;
+      shareIt({t:"Témoignage",x:`🙌 Témoignage · MRJE\n${t.texte?"\n"+t.texte+"\n":""}\n— ${t.nom||"Anonyme"}${t.ville?", "+t.ville:""}`,h:"#temoignages",f:t.audio?[[t.audio,"temoignage."+(t.audio.split(".").pop()||"webm")]]:null});return}
+  }catch(err){toast("Partage impossible")}
+},true);
+/* ================= Audio → vidéo (TikTok, Facebook, Statut) ================= */
+let vmOut=null;
+function admVMaker(){
+  const d0=todayStr();
+  $("#admBody").innerHTML=`<p class="note">Transformez un audio (Pause Bible, prière, témoignage…) en vidéo avec une image fixe, pour TikTok, Facebook ou le statut WhatsApp.</p>
+  <form class="admf" id="fVM">
+    <label>Audio<select id="vmSrc"><option value="msg">L'audio d'un message Pause Bible</option><option value="file">Un fichier audio du téléphone</option></select></label>
+    <label id="vmDl">Date du message<input type="date" id="vmD" value="${d0}"></label>
+    <label id="vmFl" hidden>Fichier audio<input type="file" id="vmF" accept="audio/*"></label>
+    <label>Image de fond<select id="vmImgSrc"><option value="msg">L'image du message</option><option value="file">Une image du téléphone</option><option value="none">Fond violet du MRJE</option></select></label>
+    <label id="vmIl" hidden>Image<input type="file" id="vmI" accept="image/*"></label>
+    <label>Titre affiché<input id="vmT" maxlength="90"></label>
+    <label>Petite ligne au-dessus<input id="vmK" maxlength="60" value="MRJE · Pause Bible"></label>
+    <label>Verset ou phrase (facultatif)<textarea id="vmV" rows="3" maxlength="260"></textarea></label>
+    <label>Format<select id="vmFmt"><option value="v">Vertical 9:16 – TikTok, Reels, Statut</option><option value="c">Carré 1:1 – publication Facebook</option></select></label>
+    <canvas id="vmCan" class="vmcan"></canvas>
+    <button class="btnp" type="submit" id="vmGo">🎞️ Créer la vidéo</button></form>
+  <div id="vmRes"></div>
+  <p class="note">La vidéo se fabrique pendant que l'audio est lu : un audio de 8 minutes prend environ 8 minutes. Gardez l'écran allumé et l'appli ouverte pendant ce temps.</p>`;
+  const S=id=>$(id);
+  const fillMsg=()=>{const d=S("#vmD").value,e=SCHED.find(x=>x.d===d),c=CONTENT[d];
+    if(e){S("#vmT").value=e.t;S("#vmK").value="MRJE · Pause Bible · "+fmt(d,{day:"numeric",month:"long"});S("#vmV").value=c&&c.v?("« "+c.v.split(/(?<=[.;!?])\s/)[0].slice(0,200)+" » "+(c.r||"")):""}preview()};
+  S("#vmSrc").onchange=()=>{const m=S("#vmSrc").value==="msg";S("#vmDl").hidden=!m;S("#vmFl").hidden=m;if(m)fillMsg()};
+  S("#vmImgSrc").onchange=()=>{S("#vmIl").hidden=S("#vmImgSrc").value!=="file";preview()};
+  S("#vmD").onchange=fillMsg;S("#vmI").onchange=preview;["#vmT","#vmK","#vmV","#vmFmt"].forEach(i=>S(i).addEventListener("input",preview));S("#vmFmt").onchange=preview;
+  let img=null,logo=null;
+  const loadImg=src=>new Promise(ok=>{if(!src)return ok(null);const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
+  async function getImg(){const k=S("#vmImgSrc").value;
+    if(k==="file"&&S("#vmI").files[0])return loadImg(URL.createObjectURL(S("#vmI").files[0]));
+    if(k==="msg"){const c=CONTENT[S("#vmD").value];if(c&&c.photo)return loadImg(c.photo)}return null}
+  async function preview(){img=await getImg();if(!logo)logo=await loadImg("logo.png");drawFrame(0,0,0,null)}
+  function wrap(ctx,t,x,y,maxW,lh,maxL){const w=String(t||"").split(/\s+/);let line="",n=0;
+    for(let i=0;i<w.length;i++){const tst=line?line+" "+w[i]:w[i];if(ctx.measureText(tst).width>maxW&&line){ctx.fillText(line,x,y);y+=lh;n++;line=w[i];if(n>=maxL-1){const rest=w.slice(i).join(" ");let r=rest;while(ctx.measureText(r+"…").width>maxW&&r.length)r=r.slice(0,-1);ctx.fillText(r+(r.length<rest.length?"…":""),x,y);return y+lh}}else line=tst}
+    if(line){ctx.fillText(line,x,y);y+=lh}return y}
+  function drawFrame(t,dur,lvl,bars){
+    const cv=S("#vmCan"),vert=S("#vmFmt").value==="v",W=1080,H=vert?1920:1080;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+    const x=cv.getContext("2d");
+    if(img){const r=Math.max(W/img.width,H/img.height),iw=img.width*r,ih=img.height*r;x.drawImage(img,(W-iw)/2,(H-ih)/2,iw,ih)}
+    else{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#2e1645");g.addColorStop(.6,"#4f2770");g.addColorStop(1,"#c8622e");x.fillStyle=g;x.fillRect(0,0,W,H)}
+    const g2=x.createLinearGradient(0,H*.35,0,H);g2.addColorStop(0,"rgba(20,8,30,0)");g2.addColorStop(.45,"rgba(20,8,30,.78)");g2.addColorStop(1,"rgba(20,8,30,.92)");x.fillStyle=g2;x.fillRect(0,0,W,H);
+    const tg=x.createLinearGradient(0,0,0,260);tg.addColorStop(0,"rgba(20,8,30,.7)");tg.addColorStop(1,"rgba(20,8,30,0)");x.fillStyle=tg;x.fillRect(0,0,W,260);
+    if(logo){x.save();x.beginPath();x.arc(120,120,72,0,7);x.clip();x.drawImage(logo,48,48,144,144);x.restore()}
+    x.fillStyle="#fff";x.font="700 44px Outfit, sans-serif";x.textAlign="left";x.fillText("MRJE",216,112);
+    x.font="500 28px Outfit, sans-serif";x.globalAlpha=.85;x.fillText("Mouvement de Réveil des Jeunes Évangélistes",216,152);x.globalAlpha=1;
+    let y=vert?H*.56:H*.46;x.textAlign="center";
+    x.fillStyle="#ffd68c";x.font="700 34px Outfit, sans-serif";x.fillText(String(S("#vmK").value||"").toUpperCase(),W/2,y);y+=78;
+    x.fillStyle="#fff";x.font=`700 ${vert?72:62}px Literata, Georgia, serif`;y=wrap(x,S("#vmT").value,W/2,y,W-140,vert?86:74,3)+16;
+    if(S("#vmV").value){x.font=`italic 400 ${vert?40:34}px Literata, Georgia, serif`;x.fillStyle="rgba(255,255,255,.92)";y=wrap(x,S("#vmV").value,W/2,y,W-160,vert?56:48,vert?5:3)}
+    const by=vert?H-330:H-190,n=40,bw=(W-200)/n;x.fillStyle="#ffd68c";
+    for(let i=0;i<n;i++){const v=bars?bars[Math.floor(i*bars.length/n/2)]/255:(.25+.2*Math.sin(i*.7));const h=12+v*110;x.globalAlpha=.55+.45*v;x.fillRect(100+i*bw+3,by-h/2,bw-6,h)}x.globalAlpha=1;
+    const py=by+110;x.fillStyle="rgba(255,255,255,.25)";x.fillRect(100,py,W-200,8);x.fillStyle="#ffd68c";x.fillRect(100,py,dur?(W-200)*Math.min(1,t/dur):0,8);
+    const mm=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");x.fillStyle="#fff";x.font="500 30px Outfit, sans-serif";x.textAlign="left";x.fillText(mm(t),100,py+50);x.textAlign="right";x.fillText(dur?mm(dur):"",W-100,py+50);
+    x.textAlign="center";x.font="600 30px Outfit, sans-serif";x.fillStyle="rgba(255,255,255,.8)";x.fillText("Application MRJE : "+APPURL.replace(/^https?:\/\//,"").replace(/\/$/,""),W/2,H-(vert?120:60));
+  }
+  fillMsg();
+  S("#fVM").onsubmit=async ev=>{ev.preventDefault();const res=S("#vmRes");
+    if(!(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream)){msg("Ce téléphone ne permet pas de créer la vidéo. Essayez avec Chrome à jour.");return}
+    let src=null;
+    if(S("#vmSrc").value==="file"){const f=S("#vmF").files[0];if(!f){msg("Choisissez un fichier audio.");return}src=URL.createObjectURL(f)}
+    else{const c=CONTENT[S("#vmD").value];src=c&&c.audio&&c.audio.src;
+      if(!src){try{const r=await fetch("audio/"+S("#vmD").value+".mp3",{method:"HEAD"});if(r.ok)src="audio/"+S("#vmD").value+".mp3"}catch(e){}}
+      if(!src){msg("Aucun audio n'est publié pour cette date. Publiez-le d'abord (onglet Audio) ou choisissez un fichier.");return}}
+    await preview();
+    const au=new Audio();au.crossOrigin="anonymous";au.src=src;au.preload="auto";
+    try{await new Promise((ok,ko)=>{au.onloadedmetadata=ok;au.onerror=()=>ko(new Error("Audio illisible"))})}catch(e){msg(e.message);return}
+    const ac=new (window.AudioContext||window.webkitAudioContext)(),node=ac.createMediaElementSource(au),an=ac.createAnalyser(),dst=ac.createMediaStreamDestination();
+    an.fftSize=128;node.connect(an);an.connect(dst);an.connect(ac.destination);
+    const cv=S("#vmCan"),vs=cv.captureStream(25),stream=new MediaStream([...vs.getVideoTracks(),...dst.stream.getAudioTracks()]);
+    const types=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+    const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
+    const rec=new MediaRecorder(stream,{mimeType:mime||undefined,videoBitsPerSecond:2500000,audioBitsPerSecond:128000}),chunks=[];
+    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    let wl=null;try{wl=await navigator.wakeLock.request("screen")}catch(e){}
+    const bars=new Uint8Array(an.frequencyBinCount);let stop=false,raf;
+    const loop=()=>{if(stop)return;an.getByteFrequencyData(bars);drawFrame(au.currentTime,au.duration,0,bars);raf=requestAnimationFrame(loop)};
+    S("#vmGo").disabled=true;res.innerHTML=`<div class="okbox">⏺️ Création en cours… <span id="vmP">0 %</span><br><small>Ne fermez pas l'appli et gardez l'écran allumé.</small><br><button class="chip" id="vmStop">Arrêter</button></div>`;
+    S("#vmStop").onclick=()=>{au.pause();au.onended()};
+    const tick=setInterval(()=>{const p=S("#vmP");if(p&&au.duration)p.textContent=Math.round(au.currentTime/au.duration*100)+" %"},1000);
+    rec.onstop=()=>{clearInterval(tick);try{wl&&wl.release()}catch(e){}ac.close();S("#vmGo").disabled=false;
+      const type=(mime||"video/webm").split(";")[0],ext=type.includes("mp4")?"mp4":"webm",blob=new Blob(chunks,{type});
+      const name="MRJE-"+(S("#vmT").value||"audio").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/gi,"-").slice(0,40)+"."+ext;
+      vmOut=new File([blob],name,{type});const url=URL.createObjectURL(blob);
+      res.innerHTML=`<div class="okbox">✅ Vidéo prête (${(blob.size/1048576).toFixed(1)} Mo, format ${ext.toUpperCase()}).</div>
+        <video src="${url}" controls playsinline class="vmvid"></video>
+        <button class="btnp" id="vmShare">📤 Envoyer sur TikTok, Facebook, WhatsApp…</button>
+        <a class="chip" href="${url}" download="${name}">⬇️ Enregistrer dans le téléphone</a>`;
+      S("#vmShare").onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[vmOut]}))await navigator.share({files:[vmOut],title:S("#vmT").value,text:S("#vmT").value+" · MRJE"});else toast("Enregistrez la vidéo, puis publiez-la depuis TikTok ou Facebook.")}catch(e){}}};
+    au.onended=()=>{if(stop)return;stop=true;cancelAnimationFrame(raf);setTimeout(()=>{try{rec.stop()}catch(e){}},300)};
+    try{await ac.resume();rec.start(1000);loop();await au.play()}catch(e){stop=true;msg("Lecture impossible : "+e.message);S("#vmGo").disabled=false}
+  };
+}
+/* Télécharger un audio dans le téléphone */
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-dla]");if(!b)return;e.preventDefault();e.stopPropagation();
+  const u=b.dataset.dla,old=b.textContent;b.textContent="⏳ Téléchargement…";b.disabled=true;
+  try{const r=await fetch(u);if(!r.ok)throw 0;const bl=await r.blob();
+    const ext=(u.split("?")[0].split(".").pop()||"mp3").slice(0,4),a=document.createElement("a");
+    a.href=URL.createObjectURL(bl);a.download=(b.dataset.n||"MRJE-audio")+"."+ext;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast("Audio enregistré dans vos téléchargements")}
+  catch(err){window.open(u,"_blank")}
+  b.textContent=old;b.disabled=false},true);
 /* Accès caché : appui long (2 s) sur le logo de l'en-tête, ou adresse …/#admin */
 (()=>{const lg=document.querySelector("header.hero img");if(!lg)return;let t;
   const s=()=>{t=setTimeout(()=>{location.hash="admin"},2000)},c=()=>clearTimeout(t);
@@ -2562,6 +2757,37 @@ document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!==
 .recrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.chip.big{min-height:52px;font-size:16px;font-weight:600}.chip.rec{background:#c62828;color:#fff;border-color:#c62828}
 .rect{font-weight:700;color:#c62828}.temaud .or{text-align:center;opacity:.6;font-weight:600}
 [hidden]{display:none!important}
+</style>
+<style>
+.rrow .rp{color:var(--violet,#4f2770);text-decoration:underline;text-decoration-color:rgba(79,39,112,.35);text-underline-offset:3px}
+.rrow .rp:after{content:" 📖";text-decoration:none;display:inline-block;margin-left:2px}
+#reader{position:fixed;inset:0;z-index:999;background:var(--bg);display:flex;flex-direction:column}
+#reader .rdh{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#4f2770;color:#fff}
+#reader .rdh small{display:block;opacity:.8;font-size:12px}#reader .rdh b{font:600 19px Literata,serif}
+#reader .vx{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:18px;flex:none}
+#reader .rdb{flex:1;overflow:auto;padding:16px 20px 30px;-webkit-overflow-scrolling:touch}
+#reader h3{font:600 18px Literata,serif;color:#4f2770;margin:18px 0 8px}#reader .vv{font:400 calc(var(--fs,17px) + 1px)/1.75 Literata,serif;margin:0}
+#reader sup{font:700 11px Outfit,sans-serif;color:#c58b2a;margin:0 3px 0 6px}
+#reader .rdf{padding:10px 16px 16px;border-top:1px solid var(--line);background:var(--card)}#reader .rdf .btnp{width:100%}
+body.noscroll{overflow:hidden}
+.stg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stt b{display:block;font:700 28px Outfit,sans-serif;color:#4f2770}.stt small{opacity:.75;font-size:13px;line-height:1.3;display:block}
+.stt.big{grid-column:1/-1;background:linear-gradient(135deg,#4f2770,#7a3a86);color:#fff;border:0}.stt.big b{color:#ffd68c;font-size:40px}.stt.big small{opacity:.9}
+.stbars{display:flex;align-items:flex-end;gap:4px;height:120px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.stbars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.stbars i{display:block;width:100%;background:#c58b2a;border-radius:4px 4px 0 0;min-height:2px}.stbars small{font-size:10px;opacity:.6}
+.sttop{list-style:none;padding:0;margin:0}.sttop li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.sttop small{display:block;opacity:.6;font-size:12px}.sttop b{color:#4f2770}
+</style>
+<style>
+.shb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:7px 12px;font:600 13px Outfit,sans-serif;margin:8px 6px 0 0;cursor:pointer}.shb svg{width:16px;height:16px}
+.temc .shb{margin:0 0 8px}
+#shSheet{position:fixed;inset:0;z-index:1000;background:rgba(20,10,30,.45);display:flex;align-items:flex-end}
+#shSheet .shin{background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:18px 16px 24px;display:flex;flex-direction:column;gap:8px}
+#shSheet small{opacity:.7;margin-bottom:6px}.shrow{display:block;text-align:center;padding:14px;border-radius:14px;font:600 16px Outfit,sans-serif;text-decoration:none;border:1px solid var(--line);background:var(--bg);color:inherit}
+.shrow.wa{background:#25d366;color:#fff;border:0}.shrow.fb{background:#1877f2;color:#fff;border:0}
+</style>
+<style>
+.vmcan{width:100%;max-width:280px;align-self:center;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);background:#2e1645}
+.vmvid{width:100%;max-height:60vh;border-radius:14px;background:#000;margin:8px 0}
 </style>
 </body>
 </html>
