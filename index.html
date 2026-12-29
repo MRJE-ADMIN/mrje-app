@@ -1007,9 +1007,17 @@ function renderTem(){
     <label id="tNl">Votre prénom et nom<input id="tN" maxlength="80"></label>
     <label>Ville ou quartier<input id="tV" maxlength="60" placeholder="Ex. Parakou, Banikanni"></label>
     <label>Votre église ou assemblée (facultatif)<input id="tE" maxlength="80" placeholder="Ex. Assemblée de Dieu de Kaboli"></label>
-    <label>Votre témoignage (écrit)<textarea id="tX" rows="6" maxlength="4000" placeholder="Racontez simplement ce que le Seigneur a fait pour vous."></textarea></label>
-    <div class="temaud"><b>Ou en audio</b>${canRec?`<button type="button" class="chip" id="tRec">🎙️ Enregistrer ma voix</button><span id="tRecT" class="note"></span><audio id="tRecP" controls hidden></audio>`:""}
-      <label class="note">ou choisir un fichier audio (vocal WhatsApp, etc.)<input type="file" id="tF" accept="audio/*"></label></div>
+    <div class="tmode"><b>Comment voulez-vous témoigner ?</b><div class="tmb"><button type="button" class="chip on" data-m="ecrit">✍️ Par écrit</button><button type="button" class="chip" data-m="audio">🎙️ En audio</button></div></div>
+    <label id="tEcrit">Votre témoignage<textarea id="tX" rows="7" maxlength="4000" placeholder="Racontez simplement ce que le Seigneur a fait pour vous."></textarea></label>
+    <div class="temaud" id="tAudio" hidden>
+      ${canRec?`<div class="recrow"><button type="button" class="chip big" id="tRec">🎙️ Commencer l'enregistrement</button><span id="tRecT" class="rect"></span></div>
+      <div class="recrow" id="tRecBtns" hidden><button type="button" class="chip" id="tPause" hidden>⏸️ Pause</button><button type="button" class="chip" id="tRedo">🔁 Recommencer à zéro</button><button type="button" class="chip" id="tDel">🗑️ Effacer</button></div>
+      <audio id="tRecP" controls hidden></audio>
+      <p class="note">Pendant l'enregistrement, « Pause » permet de s'arrêter un moment puis de continuer, et « Annuler » efface tout pour reprendre à zéro. Une fois arrêté, réécoutez-vous avant d'envoyer.</p>
+      <div class="or">ou</div>`:""}
+      <label class="note">Choisir un audio sur le téléphone (vocal WhatsApp, enregistreur…)<input type="file" id="tF" accept="audio/*"></label>
+      <button type="button" class="chip" id="tFdel" hidden>Retirer ce fichier</button>
+    </div>
     <label>Votre numéro WhatsApp (facultatif)<input id="tW" type="tel" placeholder="Pour vous recontacter. Il ne sera pas publié."></label>
     <label class="chk"><input type="checkbox" id="tOk" required> J'accepte que mon témoignage soit publié dans l'application du MRJE.</label>
     <button class="btnp" type="submit">Envoyer mon témoignage</button>
@@ -1024,19 +1032,37 @@ function renderTem(){
   if($("#tOpen"))$("#tOpen").onclick=()=>{temForm=true;renderTem();$("#tN").focus()};
   if(!temForm)return;
   $("#tAn").onchange=()=>{$("#tNl").style.display=$("#tAn").checked?"none":""};
-  $("#tCancel").onclick=()=>{temForm=false;temBlob=null;renderTem()};
-  if($("#tRec"))$("#tRec").onclick=async()=>{const b=$("#tRec");
-    if(temRec&&temRec.state==="recording"){temRec.stop();return}
+  $("#tCancel").onclick=()=>{try{resetRec()}catch(e){}temForm=false;temBlob=null;renderTem()};
+  let tMode="ecrit";
+  v.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{tMode=b.dataset.m;v.querySelectorAll("[data-m]").forEach(x=>x.classList.toggle("on",x===b));
+    $("#tEcrit").hidden=tMode!=="ecrit";$("#tAudio").hidden=tMode!=="audio"});
+  const rb=$("#tRec"),rt=$("#tRecT"),rp=$("#tRecP"),rbs=$("#tRecBtns");
+  const stopTracks=()=>{try{temRec&&temRec.stream&&temRec.stream.getTracks().forEach(t=>t.stop())}catch(e){}clearInterval(temT)};
+  const resetRec=()=>{if(temRec&&(temRec.state==="recording"||temRec.state==="paused")){temRec.onstop=null;temRec.stop()}stopTracks();temRec=null;temBlob=null;
+    if(rp){rp.hidden=true;rp.removeAttribute("src")}if(rbs)rbs.hidden=true;if(rb){rb.textContent="🎙️ Commencer l'enregistrement";rb.classList.remove("rec")}if(rt)rt.textContent=""};
+  const startRec=async()=>{resetRec();
     try{const st=await navigator.mediaDevices.getUserMedia({audio:true});temChunks=[];temRec=new MediaRecorder(st);
       temRec.ondataavailable=e=>temChunks.push(e.data);
-      temRec.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearInterval(temT);temBlob=new Blob(temChunks,{type:temRec.mimeType||"audio/webm"});
-        const p=$("#tRecP");p.src=URL.createObjectURL(temBlob);p.hidden=false;b.textContent="🎙️ Recommencer";$("#tRecT").textContent=" Enregistrement prêt"};
-      temRec.start();let s=0;b.textContent="⏹️ Arrêter";$("#tRecT").textContent=" 0:00";
-      temT=setInterval(()=>{s++;$("#tRecT").textContent=" "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0");if(s>=600)temRec.stop()},1000)}
+      temRec.onstop=()=>{stopTracks();temBlob=new Blob(temChunks,{type:temRec.mimeType||"audio/webm"});
+        rp.src=URL.createObjectURL(temBlob);rp.hidden=false;rbs.hidden=false;$("#tPause").hidden=true;$("#tDel").hidden=false;$("#tRedo").textContent="🔁 Recommencer à zéro";
+        rb.hidden=true;rt.textContent="✅ Enregistrement prêt";rt.style.color="#1d6b4f";$("#tF").value="";$("#tFdel").hidden=true};
+      temRec.start();let sec=0;$("#tPause").hidden=!temRec.pause;$("#tPause").textContent="⏸️ Pause";rb.hidden=false;rb.textContent="⏹️ Arrêter";rb.classList.add("rec");rt.textContent="● 0:00";rt.style.color="";
+      rbs.hidden=false;$("#tRedo").textContent="✖ Annuler";$("#tDel").hidden=true;
+      temT=setInterval(()=>{if(temRec.state!=="recording")return;sec++;rt.textContent="● "+Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");if(sec>=600)temRec.stop()},1000)}
     catch(e){$("#tMsg").textContent="Micro non autorisé. Vous pouvez choisir un fichier audio à la place."}};
+  if(rb){rb.onclick=()=>{if(temRec&&(temRec.state==="recording"||temRec.state==="paused"))temRec.stop();else startRec()};
+    $("#tPause").onclick=()=>{if(!temRec)return;
+      if(temRec.state==="recording"){temRec.pause();$("#tPause").textContent="▶️ Reprendre";rt.textContent=rt.textContent.replace("●","En pause ·");rt.style.color="#b26a00"}
+      else if(temRec.state==="paused"){temRec.resume();$("#tPause").textContent="⏸️ Pause";rt.textContent=rt.textContent.replace("En pause ·","●");rt.style.color=""}};
+    $("#tRedo").onclick=()=>{const wasRec=temRec&&(temRec.state==="recording"||temRec.state==="paused");resetRec();rb.hidden=false;if(!wasRec)startRec();else rt.textContent="Enregistrement annulé. Vous pouvez recommencer."};
+    $("#tDel").onclick=()=>{resetRec();rb.hidden=false;rt.textContent="Enregistrement effacé."}}
+  $("#tF").onchange=()=>{if($("#tF").files[0]){resetRec();if(rb)rb.hidden=false;$("#tFdel").hidden=false}};
+  $("#tFdel").onclick=()=>{$("#tF").value="";$("#tFdel").hidden=true};
   $("#fTem").onsubmit=async ev=>{ev.preventDefault();const m=t=>$("#tMsg").textContent=t;
-    const tx=$("#tX").value.trim(),f=$("#tF").files[0]||temBlob;
-    if(!tx&&!f){m("Écrivez votre témoignage ou ajoutez un audio.");return}
+    const tx=tMode==="ecrit"?$("#tX").value.trim():"",f=tMode==="audio"?($("#tF").files[0]||temBlob):null;
+    if(temRec&&(temRec.state==="recording"||temRec.state==="paused")){m("Touchez d'abord « Arrêter » pour terminer l'enregistrement.");return}
+    if(tMode==="ecrit"&&!tx){m("Écrivez votre témoignage.");return}
+    if(tMode==="audio"&&!f){m("Enregistrez votre voix ou choisissez un fichier audio.");return}
     const anon=$("#tAn").checked,nom=anon?"":$("#tN").value.trim();if(!anon&&!nom){m("Écrivez votre nom, ou cochez « rester anonyme ».");return}
     if(f&&f.size>15*1024*1024){m("L'audio est trop lourd (15 Mo maximum, environ 10 minutes).");return}
     try{let url=null;
@@ -2530,6 +2556,12 @@ document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!==
 .temf label.chk input{width:22px;height:22px;flex:none;margin-top:2px}
 .temaud audio[hidden]{display:none}.temaud .chip{align-self:flex-start}
 .conc b{word-break:break-all}
+</style>
+<style>
+.tmode{display:flex;flex-direction:column;gap:8px}.tmb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tmb .chip{min-height:52px;font-size:16px;font-weight:600;border-radius:14px}
+.recrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.chip.big{min-height:52px;font-size:16px;font-weight:600}.chip.rec{background:#c62828;color:#fff;border-color:#c62828}
+.rect{font-weight:700;color:#c62828}.temaud .or{text-align:center;opacity:.6;font-weight:600}
+[hidden]{display:none!important}
 </style>
 </body>
 </html>
