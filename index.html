@@ -982,7 +982,7 @@ function admVideos(){
     try{await sb("/rest/v1/videos?id=eq."+b.dataset.delv,{method:"DELETE",auth:true});toast("Vidéo retirée");await loadRemote();renderAdmin()}catch(e){msg(e.message)}});
 }
 /* ================= Témoignages, dons, contacts ================= */
-const DEF_CONTACTS=[{nom:"Thomas Bocovossi",role:"Responsable du MRJE",tel:"2290166556370"},{nom:"Nestor",role:"Administrateur",tel:"2290166546897"},{nom:"Ulrich",role:"Administrateur",tel:"2290196420943"}];
+const DEF_CONTACTS=[{nom:"Frère Thomas",role:"",tel:"2290166556370"},{nom:"Frère Nestor",role:"",tel:"2290166546897"},{nom:"Frère Ulrich",role:"",tel:"2290196420943"}];
 const DEF_MAIL="mrje.administrateurs@gmail.com";
 function param(k,d){try{const p=(REMOTE.parametres||[]).find(x=>x.cle===k);return p&&p.valeur!=null?p.valeur:d}catch(e){return d}}
 const telAff=t=>{t=String(t||"").replace(/\D/g,"");const m=t.match(/^(229|228)(\d+)$/);if(!m)return t;return "+"+m[1]+" "+m[2].replace(/(\d{2})(?=\d)/g,"$1 ")};
@@ -1101,7 +1101,7 @@ function renderContact(){
   const v=$("#contact"),c=param("contacts",DEF_CONTACTS)||DEF_CONTACTS,mail=param("email",DEF_MAIL)||DEF_MAIL;
   v.innerHTML=`<button class="back" data-back="mrje">← Retour</button><h2>Nous contacter</h2>
   <p class="lead">Pour rejoindre le mouvement, poser une question, demander la prière ou une visite, écrivez à l'un de nos responsables.</p>
-  ${c.filter(x=>x.tel).map(x=>`<div class="conc"><div><b>${esc(x.nom||"")}</b><small>${esc(x.role||"")}${x.role?" · ":""}${esc(telAff(x.tel))}</small></div><a class="wa-btn sm" href="${waLink(x.tel,"Bonjour "+(x.nom||"").split(" ")[0]+", je vous écris depuis l'application du MRJE. ")}" target="_blank" rel="noopener">WhatsApp</a><a class="chip" href="tel:+${String(x.tel).replace(/\D/g,"")}">Appeler</a></div>`).join("")}
+  ${c.filter(x=>x.tel).map(x=>`<div class="conc"><div><b>${esc(x.nom||"")}</b><small>${esc(x.role||"")}${x.role?" · ":""}${esc(telAff(x.tel))}</small></div><a class="wa-btn sm" href="${waLink(x.tel,"Bonjour "+(x.nom||"")+", je vous écris depuis l'application du MRJE. ")}" target="_blank" rel="noopener">WhatsApp</a><a class="chip" href="tel:+${String(x.tel).replace(/\D/g,"")}">Appeler</a></div>`).join("")}
   <h3 class="sub">Par e-mail</h3>
   <div class="conc"><div><b>${esc(mail)}</b><small>Réponse sous quelques jours</small></div><a class="chip" href="mailto:${esc(mail)}?subject=${encodeURIComponent("Message depuis l'application MRJE")}">✉️ Écrire</a></div>`;
   bindBack(v);
