@@ -283,12 +283,14 @@ nav.tabs a svg{width:24px;height:24px}nav.tabs a.on{color:var(--vio2)}
     <div id="netBox"></div>
     <h3 class="sub">Nos antennes</h3>
     <div id="antList"></div>
-    <h3 class="sub">Nous contacter</h3>
-    <div class="card"><p>Pour rejoindre le mouvement, poser une question ou demander la prière, écrivez-nous sur WhatsApp.</p>
-<a class="wa-btn" href="https://wa.me/2290166556370?text=Bonjour%20MRJE%2C%20" target="_blank" rel="noopener">Écrire au MRJE sur WhatsApp</a><p class="note" style="margin:8px 0 0">+229 01 66 55 63 70</p></div>
+    <h3 class="sub">Restons en lien</h3>
+    <div class="hl3" id="mrjeLinks"></div>
   </section>
 
   <section class="view" id="admin"></section>
+  <section class="view" id="temoignages"></section>
+  <section class="view" id="dons"></section>
+  <section class="view" id="contact"></section>
 
   <section class="view" id="reglages">
     <h2>Réglages</h2>
@@ -548,7 +550,7 @@ function renderHome(){
   ${BIDX[todayISO]!==undefined?`<p class="note" style="margin:8px 0 0"><a href="#bible">Voir tout le plan de lecture<\/a><\/p>`:""}
   <h3 class="sub">Nos émissions<\/h3>
   <div class="tiles">${["pb","pri","jgt","evg"].map(k=>`<a class="tile em-${k}${TILEIMG[k]?" has-img":""}" href="#${EM[k].v}"${TILEIMG[k]?` style="background-image:url('${TILEIMG[k]}')"`:""}>${TILEIMG[k]?"":ICO[k].replace("<svg ","<svg class=\"bg\" ")}${ICO[k]}<div><b>${EM[k].n}<\/b><small>${EM[k].w}<\/small><\/div><\/a>`).join("")}<\/div>
-  <div class="vhome"><span class="vk">Notre appel<\/span><p>« Réveille-toi, toi qui dors, relève-toi d'entre les morts, et Christ t'éclairera. »<\/p><b>Éphésiens 5.14<\/b><small>Réveiller les cœurs · Fortifier la foi · Annoncer l'Évangile<\/small><\/div>`;
+  <div class="vhome"><span class="vk">Notre appel<\/span><p>« Réveille-toi, toi qui dors, relève-toi d'entre les morts, et Christ t'éclairera. »<\/p><b>Éphésiens 5.14<\/b><small>Réveiller les cœurs · Fortifier la foi · Annoncer l'Évangile<\/small><\/div>${linksHTML()}${temHomeHTML()}`;
   $("#featBtn").onclick=()=>openMsg(featured);bindRead($("#accueil"));
 }
 function renderNext(){const a=$("#next1");if(a)a.innerHTML=nextRdv()}
@@ -625,8 +627,8 @@ function renderAnt(){try{renderNets()}catch(e){}
 }
 
 /* ---------- Navigation ---------- */
-const VIEWS=["accueil","bible","emissions","pause-bible","message","priere","jesus-guerit","programme","memorial","mrje","reglages","admin"];
-const TABOF={"pause-bible":"emissions",message:"emissions",priere:"emissions","jesus-guerit":"emissions",reglages:"accueil",bible:"accueil",admin:"mrje"};
+const VIEWS=["accueil","bible","emissions","pause-bible","message","priere","jesus-guerit","programme","memorial","mrje","reglages","admin","temoignages","dons","contact"];
+const TABOF={"pause-bible":"emissions",message:"emissions",priere:"emissions","jesus-guerit":"emissions",reglages:"accueil",bible:"accueil",admin:"mrje",temoignages:"mrje",dons:"mrje",contact:"mrje"};
 function bindBack(root){root.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{location.hash=b.dataset.back})}
 function route(){
   const md=location.hash.match(/^#message\/(\d{4}-\d{2}-\d{2})$/);
@@ -637,7 +639,7 @@ function route(){
   const t=TABOF[v]||v;
   document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===t));
   if(v==="message")stopSpeak();
-  if(v==="admin")renderAdmin();
+  if(v==="admin")renderAdmin();if(v==="temoignages")renderTem();if(v==="dons")renderDons();if(v==="contact")renderContact();
   if(v==="reglages")renderPushSet();
   if(v==="priere")renderSess("pri");
   if(v==="jesus-guerit")renderSess("jgt");
@@ -732,19 +734,21 @@ function applyRemote(){
 }
 async function loadRemote(){
   try{
-    const [a,m,dr,mem,vd,rs]=await Promise.all([
+    const [a,m,dr,mem,vd,rs,tm,pa]=await Promise.all([
       sb("/rest/v1/annonces?select=*&actif=eq.true&order=quand.asc.nullslast"),
       sb("/rest/v1/messages?select=*"),
       sb("/rest/v1/direct?select=*&id=eq.1"),
       sb("/rest/v1/memorial?select=*&order=date.desc").catch(()=>[]),
       sb("/rest/v1/videos?select=*&order=date.desc").catch(()=>[]),
-      sb("/rest/v1/reseaux?select=*").catch(()=>[])]);
-    REMOTE={annonces:a||[],messages:m||[],direct:(dr&&dr[0])||null,memorial:mem||[],videos:vd||[],reseaux:rs||[]};store.set("mrje_remote",REMOTE);
+      sb("/rest/v1/reseaux?select=*").catch(()=>[]),
+      sb("/rest/v1/temoignages?select=id,nom,ville,eglise,texte,audio,publie_le,created_at&statut=eq.publie&order=publie_le.desc.nullslast&limit=100").catch(()=>[]),
+      sb("/rest/v1/parametres?select=*").catch(()=>[])]);
+    REMOTE={annonces:a||[],messages:m||[],direct:(dr&&dr[0])||null,memorial:mem||[],videos:vd||[],reseaux:rs||[],temoignages:tm||[],parametres:pa||[]};store.set("mrje_remote",REMOTE);
     applyRemote();refreshRemoteViews();
   }catch(e){/* hors connexion : on garde la dernière copie */}
 }
 function refreshRemoteViews(){
-  try{renderHome();renderCal();renderMem();renderNets();if(location.hash==="#message")renderMessage();if(location.hash==="#admin")renderAdmin()}catch(e){}
+  try{renderHome();renderCal();renderMem();renderNets();renderLinks();if(location.hash==="#temoignages")renderTem();if(location.hash==="#dons")renderDons();if(location.hash==="#contact")renderContact();if(location.hash==="#message")renderMessage();if(location.hash==="#admin")renderAdmin()}catch(e){}
 }
 
 /* Affichage public : bandeau direct + annonces */
@@ -803,7 +807,7 @@ function renderAdmin(){
       catch(e){$("#admMsg").textContent=/rate|seconds/i.test(e.message)?"Trop de demandes. Réessayez dans une heure.":e.message}};
     return;
   }
-  const tabs=[["annonce","📢 Annonce"],["audio","🎧 Audio"],["message","📖 Message"],["direct","🔴 Direct"],["memorial","📷 Mémorial"],["videos","🎬 Vidéos"]];
+  const tabs=[["annonce","📢 Annonce"],["audio","🎧 Audio"],["message","📖 Message"],["direct","🔴 Direct"],["memorial","📷 Mémorial"],["videos","🎬 Vidéos"],["temoignages","💬 Témoignages"],["dons","💝 Dons et contacts"]];
   v.innerHTML=`<button class="back" data-back="mrje">← Retour<\/button>
   <h2 class="adm-h">Espace administrateur<\/h2>
   <p class="note">Connecté : ${esc(SESS.email||"")} · <a href="#admin" id="admPwL">Changer mon mot de passe<\/a> · <a href="#admin" id="admOut">Se déconnecter<\/a><\/p>
@@ -813,7 +817,7 @@ function renderAdmin(){
   $("#admOut").onclick=ev=>{ev.preventDefault();logout();renderAdmin();try{renderMonths();renderCal()}catch(e){};toast("Déconnecté")};
   $("#admPwL").onclick=ev=>{ev.preventDefault();admTab="pw";renderAdmin()};
   v.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{admTab=b.dataset.t;renderAdmin()});
-  ({annonce:admAnnonce,audio:admAudio,message:admMessage,direct:admDirect,memorial:admMemorial,videos:admVideos})[admTab]();
+  ({annonce:admAnnonce,audio:admAudio,message:admMessage,direct:admDirect,memorial:admMemorial,videos:admVideos,temoignages:admTem,dons:admDons})[admTab]();
 }
 const msg=t=>{const e=$("#admMsg");if(e)e.textContent=t};
 const EMIS=["Pause Bible","Prière et intercession","Jésus guérit toujours","Évangélisation","Autre"];
@@ -976,6 +980,163 @@ function admVideos(){
       toast("Vidéo publiée");await loadRemote();renderAdmin();msg("Vidéo publiée. Elle apparaît dans le Mémorial, rubrique Vidéos.")}catch(e){msg(e.message)}};
   $("#admBody").querySelectorAll("[data-delv]").forEach(b=>b.onclick=async()=>{if(!confirm("Retirer cette vidéo de l'appli ? (elle reste sur le réseau social)"))return;
     try{await sb("/rest/v1/videos?id=eq."+b.dataset.delv,{method:"DELETE",auth:true});toast("Vidéo retirée");await loadRemote();renderAdmin()}catch(e){msg(e.message)}});
+}
+/* ================= Témoignages, dons, contacts ================= */
+const DEF_CONTACTS=[{nom:"Thomas Bocovossi",role:"Responsable du MRJE",tel:"2290166556370"},{nom:"Nestor",role:"Administrateur",tel:"2290166546897"},{nom:"Ulrich",role:"Administrateur",tel:"2290196420943"}];
+const DEF_MAIL="mrje.administrateurs@gmail.com";
+function param(k,d){try{const p=(REMOTE.parametres||[]).find(x=>x.cle===k);return p&&p.valeur!=null?p.valeur:d}catch(e){return d}}
+const telAff=t=>{t=String(t||"").replace(/\D/g,"");const m=t.match(/^(229|228)(\d+)$/);if(!m)return t;return "+"+m[1]+" "+m[2].replace(/(\d{2})(?=\d)/g,"$1 ")};
+const waLink=(t,txt)=>"https://wa.me/"+String(t).replace(/\D/g,"")+(txt?"?text="+encodeURIComponent(txt):"");
+const LKIC={tem:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h4"/></svg>',
+  don:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>',
+  con:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>'};
+function linksHTML(){return `<div class="hl3"><a href="#temoignages" class="hl t">${LKIC.tem}<b>Témoignages</b><small>Ce que Dieu a fait</small></a><a href="#dons" class="hl d">${LKIC.don}<b>Soutenir l'œuvre</b><small>Faire un don</small></a><a href="#contact" class="hl c">${LKIC.con}<b>Nous contacter</b><small>WhatsApp, e-mail</small></a></div>`}
+function renderLinks(){const b=$("#mrjeLinks");if(b)b.outerHTML=linksHTML().replace('class="hl3"','class="hl3" id="mrjeLinks"')}
+function temHomeHTML(){let l=[];try{l=REMOTE.temoignages||[]}catch(e){}if(!l.length)return "";const t=l[0];
+  return `<a class="temhome" href="#temoignages"><span class="vk2">Dernier témoignage</span><p>${t.texte?"« "+esc(t.texte.length>160?t.texte.slice(0,157)+"…":t.texte)+" »":"🎧 Témoignage audio"}</p><small>${esc(t.nom||"")}${t.ville?" · "+esc(t.ville):""} — lire la suite</small></a>`}
+
+/* ----- Page Témoignages ----- */
+let temRec=null,temChunks=[],temBlob=null,temT=null,temForm=false;
+function renderTem(){
+  const v=$("#temoignages");let l=[];try{l=REMOTE.temoignages||[]}catch(e){}
+  const canRec=!!(navigator.mediaDevices&&window.MediaRecorder);
+  v.innerHTML=`<button class="back" data-back="mrje">← Retour</button><h2>Témoignages</h2>
+  <p class="lead">« Ils l'ont vaincu à cause du sang de l'agneau et à cause de la parole de leur témoignage. » <b>Apocalypse 12.11</b></p>
+  ${temForm?`<form class="admf temf" id="fTem">
+    <label class="chk"><input type="checkbox" id="tAn"> Je veux rester anonyme (mon nom ne sera pas publié)</label>
+    <label id="tNl">Votre prénom et nom<input id="tN" maxlength="80"></label>
+    <label>Ville ou quartier<input id="tV" maxlength="60" placeholder="Ex. Parakou, Banikanni"></label>
+    <label>Votre église ou assemblée (facultatif)<input id="tE" maxlength="80" placeholder="Ex. Assemblée de Dieu de Kaboli"></label>
+    <label>Votre témoignage (écrit)<textarea id="tX" rows="6" maxlength="4000" placeholder="Racontez simplement ce que le Seigneur a fait pour vous."></textarea></label>
+    <div class="temaud"><b>Ou en audio</b>${canRec?`<button type="button" class="chip" id="tRec">🎙️ Enregistrer ma voix</button><span id="tRecT" class="note"></span><audio id="tRecP" controls hidden></audio>`:""}
+      <label class="note">ou choisir un fichier audio (vocal WhatsApp, etc.)<input type="file" id="tF" accept="audio/*"></label></div>
+    <label>Votre numéro WhatsApp (facultatif)<input id="tW" type="tel" placeholder="Pour vous recontacter. Il ne sera pas publié."></label>
+    <label class="chk"><input type="checkbox" id="tOk" required> J'accepte que mon témoignage soit publié dans l'application du MRJE.</label>
+    <button class="btnp" type="submit">Envoyer mon témoignage</button>
+    <button class="chip" type="button" id="tCancel">Annuler</button>
+    <p class="admmsg" id="tMsg"></p></form>
+    <p class="note">Chaque témoignage est lu par un responsable avant d'être publié. Si besoin, nous vous recontacterons.</p>`
+  :`<button class="btnp" id="tOpen">✍️ Partager mon témoignage</button>`}
+  <h3 class="sub">Ils témoignent</h3>
+  ${l.length?l.map(t=>`<div class="temc"><p>${esc(t.texte||"").replace(/\n/g,"<br>")}</p>${t.audio?`<audio controls preload="none" src="${esc(t.audio)}"></audio>`:""}<small><b>${esc(t.nom||"Anonyme")}</b>${t.eglise?" · "+esc(t.eglise):""}${t.ville?" · "+esc(t.ville):""}${(t.publie_le||t.created_at)?" · "+esc(fmt(String(t.publie_le||t.created_at).slice(0,10),{day:"numeric",month:"long",year:"numeric"})):""}</small></div>`).join("")
+   :`<div class="empty"><b>Les premiers témoignages arrivent bientôt.</b>Dieu a fait quelque chose dans votre vie ? Partagez-le pour encourager les autres.</div>`}`;
+  bindBack(v);
+  if($("#tOpen"))$("#tOpen").onclick=()=>{temForm=true;renderTem();$("#tN").focus()};
+  if(!temForm)return;
+  $("#tAn").onchange=()=>{$("#tNl").style.display=$("#tAn").checked?"none":""};
+  $("#tCancel").onclick=()=>{temForm=false;temBlob=null;renderTem()};
+  if($("#tRec"))$("#tRec").onclick=async()=>{const b=$("#tRec");
+    if(temRec&&temRec.state==="recording"){temRec.stop();return}
+    try{const st=await navigator.mediaDevices.getUserMedia({audio:true});temChunks=[];temRec=new MediaRecorder(st);
+      temRec.ondataavailable=e=>temChunks.push(e.data);
+      temRec.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearInterval(temT);temBlob=new Blob(temChunks,{type:temRec.mimeType||"audio/webm"});
+        const p=$("#tRecP");p.src=URL.createObjectURL(temBlob);p.hidden=false;b.textContent="🎙️ Recommencer";$("#tRecT").textContent=" Enregistrement prêt"};
+      temRec.start();let s=0;b.textContent="⏹️ Arrêter";$("#tRecT").textContent=" 0:00";
+      temT=setInterval(()=>{s++;$("#tRecT").textContent=" "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0");if(s>=600)temRec.stop()},1000)}
+    catch(e){$("#tMsg").textContent="Micro non autorisé. Vous pouvez choisir un fichier audio à la place."}};
+  $("#fTem").onsubmit=async ev=>{ev.preventDefault();const m=t=>$("#tMsg").textContent=t;
+    const tx=$("#tX").value.trim(),f=$("#tF").files[0]||temBlob;
+    if(!tx&&!f){m("Écrivez votre témoignage ou ajoutez un audio.");return}
+    const anon=$("#tAn").checked,nom=anon?"":$("#tN").value.trim();if(!anon&&!nom){m("Écrivez votre nom, ou cochez « rester anonyme ».");return}
+    if(f&&f.size>15*1024*1024){m("L'audio est trop lourd (15 Mo maximum, environ 10 minutes).");return}
+    try{let url=null;
+      if(f){m("Envoi de l'audio… ne fermez pas la page.");const ext=((f.type||"").split("/")[1]||"webm").split(";")[0].replace("mpeg","mp3").replace("x-m4a","m4a");
+        const path=`${todayISO}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+        await sb("/storage/v1/object/temoignages/"+path,{method:"POST",raw:true,headers:{"Content-Type":f.type||"audio/webm"},body:f});
+        url=`${SB.url}/storage/v1/object/public/temoignages/${path}`}
+      m("Envoi du témoignage…");
+      await sb("/rest/v1/temoignages",{method:"POST",headers:{Prefer:"return=minimal"},body:{nom:nom||"Anonyme",anonyme:anon,eglise:$("#tE").value.trim()||null,ville:$("#tV").value.trim()||null,texte:tx||null,audio:url,contact:$("#tW").value.replace(/\D/g,"")||null}});
+      temForm=false;temBlob=null;renderTem();toast("Merci ! Votre témoignage a été envoyé.");
+      $("#temoignages").insertAdjacentHTML("afterbegin",`<div class="okbox">🙏 Merci ! Votre témoignage a bien été reçu. Un responsable va le lire avant de le publier.</div>`)}
+    catch(e){m("Envoi impossible : "+e.message+". Vérifiez votre connexion et réessayez.")}};
+}
+
+/* ----- Page Dons ----- */
+let donPays=null;
+function renderDons(){
+  const v=$("#dons"),l=param("dons",[])||[],pays=[...new Set(l.map(x=>x.pays||"Bénin"))];
+  if(!donPays||!pays.includes(donPays))donPays=pays.includes((ANT.find(a=>a.id===myAnt)||{}).p&&(ANT.find(a=>a.id===myAnt).p.startsWith("Togo")?"Togo":"Bénin"))?(ANT.find(a=>a.id===myAnt).p.startsWith("Togo")?"Togo":"Bénin"):pays[0];
+  const main=(param("contacts",DEF_CONTACTS)[0]||DEF_CONTACTS[0]).tel;
+  v.innerHTML=`<button class="back" data-back="mrje">← Retour</button><h2>Soutenir l'œuvre</h2>
+  <div class="vhome sm"><p>« Que chacun donne comme il l'a résolu en son cœur, sans tristesse ni contrainte ; car Dieu aime celui qui donne avec joie. »</p><b>2 Corinthiens 9.7</b></div>
+  <p>Vos dons permettent les sorties d'évangélisation, les visites aux malades, les émissions, l'impression du livre Pause Bible et le fonctionnement de cette application. Merci de semer dans l'œuvre de Dieu.</p>
+  ${l.length?`${pays.length>1?`<div class="chips">${pays.map(p=>`<button class="chip${p===donPays?" on":""}" data-p="${esc(p)}">${p==="Togo"?"🇹🇬":"🇧🇯"} ${esc(p)}</button>`).join("")}</div>`:""}
+    ${l.filter(x=>(x.pays||"Bénin")===donPays).map(x=>`<div class="donc"><span class="k">${esc(x.reseau||"Mobile Money")}</span><b class="num">${esc(telAff(x.numero))}</b>${x.titulaire?`<small>Au nom de : <b>${esc(x.titulaire)}</b></small>`:""}<button class="chip" data-cp="${esc(String(x.numero).replace(/\D/g,"").replace(/^(229|228)/,""))}">📋 Copier le numéro</button></div>`).join("")}
+    <p class="note">Vérifiez que le nom affiché lors de l'envoi correspond bien au titulaire ci-dessus.</p>
+    <a class="wa-btn" href="${waLink(main,"Bonjour MRJE, je viens de faire un don pour soutenir l'œuvre. Voici la capture :")}" target="_blank" rel="noopener">J'ai fait un don, je vous envoie la capture</a>`
+  :`<div class="empty"><b>Les numéros de dons seront bientôt disponibles.</b>En attendant, vous pouvez nous écrire sur WhatsApp pour soutenir l'œuvre.</div><a class="wa-btn" href="${waLink(main,"Bonjour MRJE, je voudrais soutenir l'œuvre.")}" target="_blank" rel="noopener">Écrire au MRJE sur WhatsApp</a>`}`;
+  bindBack(v);
+  v.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{donPays=b.dataset.p;renderDons()});
+  v.querySelectorAll("[data-cp]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.cp);toast("Numéro copié : "+b.dataset.cp)}catch(e){prompt("Copiez le numéro :",b.dataset.cp)}});
+}
+
+/* ----- Page Contact ----- */
+function renderContact(){
+  const v=$("#contact"),c=param("contacts",DEF_CONTACTS)||DEF_CONTACTS,mail=param("email",DEF_MAIL)||DEF_MAIL;
+  v.innerHTML=`<button class="back" data-back="mrje">← Retour</button><h2>Nous contacter</h2>
+  <p class="lead">Pour rejoindre le mouvement, poser une question, demander la prière ou une visite, écrivez à l'un de nos responsables.</p>
+  ${c.filter(x=>x.tel).map(x=>`<div class="conc"><div><b>${esc(x.nom||"")}</b><small>${esc(x.role||"")}${x.role?" · ":""}${esc(telAff(x.tel))}</small></div><a class="wa-btn sm" href="${waLink(x.tel,"Bonjour "+(x.nom||"").split(" ")[0]+", je vous écris depuis l'application du MRJE. ")}" target="_blank" rel="noopener">WhatsApp</a><a class="chip" href="tel:+${String(x.tel).replace(/\D/g,"")}">Appeler</a></div>`).join("")}
+  <h3 class="sub">Par e-mail</h3>
+  <div class="conc"><div><b>${esc(mail)}</b><small>Réponse sous quelques jours</small></div><a class="chip" href="mailto:${esc(mail)}?subject=${encodeURIComponent("Message depuis l'application MRJE")}">✉️ Écrire</a></div>`;
+  bindBack(v);
+}
+
+/* ----- Admin : témoignages ----- */
+let temAdm=null;
+async function admTem(){
+  $("#admBody").innerHTML=`<p class="note">Chargement…</p>`;
+  try{temAdm=await sb("/rest/v1/temoignages?select=*&order=created_at.desc&limit=200",{auth:true})}catch(e){$("#admBody").innerHTML=`<p class="note">${esc(e.message)}</p>`;return}
+  const att=temAdm.filter(t=>t.statut!=="publie"),pub=temAdm.filter(t=>t.statut==="publie");
+  const card=(t,p)=>`<div class="annc temadm"><b>${esc(t.nom||"")}</b><small>${t.anonyme?"🔒 Anonyme · ":""}${t.eglise?esc(t.eglise)+" · ":""}${esc(t.ville||"")} · reçu le ${esc(new Date(t.created_at).toLocaleString("fr-FR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}))}</small>
+    <textarea rows="5" data-tx="${t.id}">${esc(t.texte||"")}</textarea>
+    ${t.audio?`<audio controls preload="none" src="${esc(t.audio)}"></audio>`:""}
+    ${t.contact?`<a class="chip" href="${waLink(t.contact,"Bonjour "+(t.nom||"").split(" ")[0]+", merci pour votre témoignage envoyé au MRJE. ")}" target="_blank" rel="noopener">💬 Écrire à ${esc(telAff(t.contact))}</a>`:`<small>Pas de numéro laissé.</small>`}
+    <div class="row">${p?`<button class="chip" data-un="${t.id}">Retirer de l'appli</button><button class="chip" data-sv="${t.id}">Enregistrer la correction</button>`:`<button class="btnp" data-pub="${t.id}">✅ Publier</button>`}<button class="chip" data-dl="${t.id}">🗑️ Supprimer</button></div></div>`;
+  $("#admBody").innerHTML=`<h3 class="sub">En attente (${att.length})</h3>${att.length?att.map(t=>card(t,false)).join(""):`<p class="note">Aucun témoignage en attente.</p>`}
+    <p class="note">Vous pouvez corriger le texte avant de publier. Si le témoignage ne convient pas, écrivez à la personne pour lui demander de le refaire, puis supprimez-le.</p>
+    <h3 class="sub">Publiés (${pub.length})</h3>${pub.length?pub.map(t=>card(t,true)).join(""):`<p class="note">Aucun témoignage publié.</p>`}`;
+  const B=$("#admBody"),tx=id=>B.querySelector(`[data-tx="${id}"]`).value.trim()||null;
+  const up=async(id,body,ok)=>{try{await sb("/rest/v1/temoignages?id=eq."+id,{method:"PATCH",auth:true,headers:{Prefer:"return=minimal"},body});toast(ok);await loadRemote();admTem()}catch(e){msg(e.message)}};
+  B.querySelectorAll("[data-pub]").forEach(b=>b.onclick=()=>up(b.dataset.pub,{statut:"publie",texte:tx(b.dataset.pub),publie_le:new Date().toISOString()},"Témoignage publié"));
+  B.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>up(b.dataset.sv,{texte:tx(b.dataset.sv)},"Correction enregistrée"));
+  B.querySelectorAll("[data-un]").forEach(b=>b.onclick=()=>up(b.dataset.un,{statut:"attente"},"Témoignage retiré"));
+  B.querySelectorAll("[data-dl]").forEach(b=>b.onclick=async()=>{if(!confirm("Supprimer définitivement ce témoignage ?"))return;
+    const t=temAdm.find(x=>String(x.id)===b.dataset.dl);
+    try{const p=t&&t.audio&&t.audio.split("/public/temoignages/")[1];if(p)await sb("/storage/v1/object/temoignages",{method:"DELETE",auth:true,body:{prefixes:[p]}}).catch(()=>{});
+      await sb("/rest/v1/temoignages?id=eq."+b.dataset.dl,{method:"DELETE",auth:true});toast("Supprimé");await loadRemote();admTem()}catch(e){msg(e.message)}});
+}
+
+/* ----- Admin : dons et contacts ----- */
+function admDons(){
+  let dons=JSON.parse(JSON.stringify(param("dons",[])||[])),cons=JSON.parse(JSON.stringify(param("contacts",DEF_CONTACTS)||DEF_CONTACTS)),mail=param("email",DEF_MAIL)||DEF_MAIL;
+  const draw=()=>{$("#admBody").innerHTML=`<h3 class="sub">Numéros pour les dons</h3>
+    ${dons.map((d,i)=>`<div class="annc"><div class="g2"><label>Pays<select data-d="${i}" data-f="pays"><option${d.pays!=="Togo"?" selected":""}>Bénin</option><option${d.pays==="Togo"?" selected":""}>Togo</option></select></label>
+      <label>Réseau<input data-d="${i}" data-f="reseau" value="${esc(d.reseau||"")}" placeholder="MTN MoMo, Moov Money, Flooz…"></label></div>
+      <label>Numéro<input data-d="${i}" data-f="numero" type="tel" value="${esc(d.numero||"")}" placeholder="01 66 55 63 70"></label>
+      <label>Nom du titulaire<input data-d="${i}" data-f="titulaire" value="${esc(d.titulaire||"")}"></label>
+      <button class="chip" data-rd="${i}">Retirer ce numéro</button></div>`).join("")||`<p class="note">Aucun numéro pour l'instant.</p>`}
+    <button class="chip" id="addDon">➕ Ajouter un numéro</button>
+    <h3 class="sub">Contacts affichés</h3>
+    ${cons.map((c,i)=>`<div class="annc"><label>Nom<input data-c="${i}" data-f="nom" value="${esc(c.nom||"")}"></label><label>Rôle<input data-c="${i}" data-f="role" value="${esc(c.role||"")}"></label>
+      <label>Numéro WhatsApp<input data-c="${i}" data-f="tel" type="tel" value="${esc(telAff(c.tel))}"></label><button class="chip" data-rc="${i}">Retirer ce contact</button></div>`).join("")}
+    <button class="chip" id="addCon">➕ Ajouter un contact</button>
+    <label class="admf">E-mail principal<input id="cMail" type="email" value="${esc(mail)}"></label>
+    <button class="btnp" id="saveDC">Enregistrer</button>`;
+    const B=$("#admBody");
+    B.querySelectorAll("[data-d]").forEach(e=>e.oninput=e.onchange=()=>{dons[e.dataset.d][e.dataset.f]=e.value});
+    B.querySelectorAll("[data-c]").forEach(e=>e.oninput=()=>{cons[e.dataset.c][e.dataset.f]=e.value});
+    B.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>{dons.splice(+b.dataset.rd,1);draw()});
+    B.querySelectorAll("[data-rc]").forEach(b=>b.onclick=()=>{cons.splice(+b.dataset.rc,1);draw()});
+    $("#addDon").onclick=()=>{dons.push({pays:"Bénin",reseau:"MTN MoMo",numero:"",titulaire:""});draw()};
+    $("#addCon").onclick=()=>{cons.push({nom:"",role:"Administrateur",tel:""});draw()};
+    $("#cMail").oninput=e=>mail=e.target.value;
+    $("#saveDC").onclick=async()=>{
+      const pre=x=>{x=String(x||"").replace(/\D/g,"").replace(/^00/,"");if(!x)return "";if(/^(229|228)/.test(x)&&x.length>9)return x;return (x.length===8&&/^[79]/.test(x)?"228":"229")+x};
+      const D=dons.filter(d=>d.numero).map(d=>({...d,numero:pre(d.numero)})),C=cons.filter(c=>c.tel).map(c=>({...c,tel:pre(c.tel)}));
+      msg("Enregistrement…");
+      try{await sb("/rest/v1/parametres",{method:"POST",auth:true,headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:[{cle:"dons",valeur:D},{cle:"contacts",valeur:C},{cle:"email",valeur:mail.trim()}]});
+        toast("Enregistré");await loadRemote();renderAdmin();msg("Enregistré. Les pages « Soutenir l'œuvre » et « Nous contacter » sont à jour.")}catch(e){msg(e.message)}};
+  };draw();
 }
 /* Accès caché : appui long (2 s) sur le logo de l'en-tête, ou adresse …/#admin */
 (()=>{const lg=document.querySelector("header.hero img");if(!lg)return;let t;
@@ -2344,6 +2505,31 @@ document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!==
 .vhome p{font:500 21px/1.45 Literata,serif;margin:0 0 12px;position:relative}
 .vhome b{display:block;font:600 15px Outfit,sans-serif;color:#ffd68c}
 .vhome small{display:block;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.25);font:500 13px Outfit,sans-serif;opacity:.9}
+</style>
+<style>
+.hl3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.hl{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none}
+.hl svg{width:28px;height:28px;margin-bottom:2px}.hl b{font-size:14px;line-height:1.15}.hl small{font-size:11px;opacity:.7}
+.hl.t svg{color:#2a8a6a}.hl.d svg{color:#d0573a}.hl.c svg{color:#4f2770}
+.temhome{display:block;margin:4px 0 12px;padding:16px 18px;border-radius:18px;background:var(--card);border:1px solid var(--line);border-left:5px solid #2a8a6a;color:inherit;text-decoration:none}
+.temhome .vk2{font:600 11px Outfit,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#2a8a6a}.temhome p{font:500 16px/1.5 Literata,serif;margin:6px 0}.temhome small{opacity:.7}
+.temc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}.temc p{font:400 16px/1.6 Literata,serif;margin:0 0 10px}.temc audio,.temadm audio{width:100%;margin:6px 0}.temc small{opacity:.8}
+.temaud{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed var(--line);border-radius:12px}
+.okbox{background:#e6f5ee;color:#1d6b4f;border-radius:14px;padding:14px;margin:10px 0;font-weight:600}
+.donc{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-left:5px solid #f0b400;border-radius:16px;padding:16px;margin:10px 0}
+.donc .k{font:600 12px Outfit,sans-serif;text-transform:uppercase;letter-spacing:.08em;opacity:.75}.donc .num{font:700 24px Outfit,sans-serif;letter-spacing:.03em}.donc .chip{align-self:flex-start}
+.conc{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;flex-wrap:wrap}.conc>div{flex:1;min-width:150px}.conc b{display:block}.conc small{opacity:.7}
+.wa-btn.sm{padding:10px 14px;margin:0;min-height:0}
+.vhome.sm{padding:20px 18px}.vhome.sm p{font-size:18px}
+.temadm textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1px solid #d9cce4;margin:8px 0}.temadm .row,.annc .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#admin .annc label{display:flex;flex-direction:column;gap:4px;font-weight:600;margin:6px 0}#admin .annc input,#admin .annc select{font:inherit;font-size:16px;padding:10px;border:1px solid #d9cce4;border-radius:10px;background:#fff}
+</style>
+<style>
+.temf label.chk{flex-direction:row!important;align-items:flex-start;gap:10px;font-weight:500}
+.temf label.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.temaud audio[hidden]{display:none}.temaud .chip{align-self:flex-start}
+.conc b{word-break:break-all}
 </style>
 </body>
 </html>
