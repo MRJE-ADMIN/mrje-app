@@ -548,9 +548,7 @@ function renderHome(){
   ${BIDX[todayISO]!==undefined?`<p class="note" style="margin:8px 0 0"><a href="#bible">Voir tout le plan de lecture<\/a><\/p>`:""}
   <h3 class="sub">Nos émissions<\/h3>
   <div class="tiles">${["pb","pri","jgt","evg"].map(k=>`<a class="tile em-${k}${TILEIMG[k]?" has-img":""}" href="#${EM[k].v}"${TILEIMG[k]?` style="background-image:url('${TILEIMG[k]}')"`:""}>${TILEIMG[k]?"":ICO[k].replace("<svg ","<svg class=\"bg\" ")}${ICO[k]}<div><b>${EM[k].n}<\/b><small>${EM[k].w}<\/small><\/div><\/a>`).join("")}<\/div>
-  <h3 class="sub">Mémorial<\/h3>
-  <div class="empty"><b>Les photos des sorties arrivent bientôt.<\/b>Après chaque sortie d'évangélisation ou visite, l'album sera publié ici. <a href="#memorial">Voir le Mémorial<\/a><\/div>
-  <p class="note">Horaires affichés à l'heure ${tz()?"du Bénin":"du Togo"} · antenne : ${esc((ANT.find(a=>a.id===myAnt)||ANT[0]).n)}. <a href="#reglages">Changer<\/a><\/p>`;
+  <div class="vhome"><span class="vk">Notre appel<\/span><p>« Réveille-toi, toi qui dors, relève-toi d'entre les morts, et Christ t'éclairera. »<\/p><b>Éphésiens 5.14<\/b><small>Réveiller les cœurs · Fortifier la foi · Annoncer l'Évangile<\/small><\/div>`;
   $("#featBtn").onclick=()=>openMsg(featured);bindRead($("#accueil"));
 }
 function renderNext(){const a=$("#next1");if(a)a.innerHTML=nextRdv()}
@@ -2338,6 +2336,14 @@ document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!==
 #admin .btnp{font-size:18px;min-height:54px}
 #admin .annc b{font-size:16px}#admin .annc .chip{font-size:14px}
 #admin .sub{font-size:19px}
+</style>
+<style>
+.vhome{margin:22px 0 8px;padding:26px 22px 22px;border-radius:22px;text-align:center;color:#fff;background:linear-gradient(160deg,#4f2770 0%,#7a3a86 55%,#c8622e 120%);box-shadow:0 8px 24px rgba(79,39,112,.25);position:relative;overflow:hidden}
+.vhome:before{content:"";position:absolute;inset:auto -40px -60px auto;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,140,.45),transparent 70%)}
+.vhome .vk{display:inline-block;font:600 12px Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ffd68c;margin-bottom:10px}
+.vhome p{font:500 21px/1.45 Literata,serif;margin:0 0 12px;position:relative}
+.vhome b{display:block;font:600 15px Outfit,sans-serif;color:#ffd68c}
+.vhome small{display:block;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.25);font:500 13px Outfit,sans-serif;opacity:.9}
 </style>
 </body>
 </html>
