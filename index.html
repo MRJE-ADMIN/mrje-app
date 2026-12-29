@@ -2324,7 +2324,7 @@ document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!==
   window.addEventListener("pagehide",pos);
   try{var p=JSON.parse(localStorage.getItem(SK)||"null");
     if(p&&Date.now()-p.t<TTL){
-      if(!location.hash&&p.h&&p.h!=="#accueil"){location.hash=p.h}
+      var app=window.matchMedia&&matchMedia("(display-mode: standalone)").matches;if(app&&!location.hash&&p.h&&p.h!=="#accueil"&&p.h!=="#admin"){location.hash=p.h}
       if(p.h===location.hash&&p.y>0)setTimeout(function(){window.scrollTo(0,p.y)},400)}}catch(e){}
 })();
 </script>
