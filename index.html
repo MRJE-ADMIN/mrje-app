@@ -736,7 +736,7 @@ function applyRemote(){
 }
 async function loadRemote(){
   try{
-    const [a,m,dr,mem,vd,rs,tm,pa]=await Promise.all([
+    const [a,m,dr,mem,vd,rs,tm,pa,ae]=await Promise.all([
       sb("/rest/v1/annonces?select=*&actif=eq.true&order=quand.asc.nullslast"),
       sb("/rest/v1/messages?select=*"),
       sb("/rest/v1/direct?select=*&id=eq.1"),
@@ -744,13 +744,14 @@ async function loadRemote(){
       sb("/rest/v1/videos?select=*&order=date.desc").catch(()=>[]),
       sb("/rest/v1/reseaux?select=*").catch(()=>[]),
       sb("/rest/v1/temoignages?select=id,nom,ville,eglise,texte,audio,publie_le,created_at&statut=eq.publie&order=publie_le.desc.nullslast&limit=100").catch(()=>[]),
-      sb("/rest/v1/parametres?select=*").catch(()=>[])]);
-    REMOTE={annonces:a||[],messages:m||[],direct:(dr&&dr[0])||null,memorial:mem||[],videos:vd||[],reseaux:rs||[],temoignages:tm||[],parametres:pa||[]};store.set("mrje_remote",REMOTE);
+      sb("/rest/v1/parametres?select=*").catch(()=>[]),
+      sb("/rest/v1/audios_em?select=*&order=date.desc").catch(()=>[])]);
+    REMOTE={annonces:a||[],messages:m||[],direct:(dr&&dr[0])||null,memorial:mem||[],videos:vd||[],reseaux:rs||[],temoignages:tm||[],parametres:pa||[],audios_em:ae||[]};store.set("mrje_remote",REMOTE);
     applyRemote();refreshRemoteViews();
   }catch(e){/* hors connexion : on garde la dernière copie */}
 }
 function refreshRemoteViews(){
-  try{renderHome();renderCal();renderMem();renderNets();renderLinks();if(location.hash==="#temoignages")renderTem();if(location.hash==="#dons")renderDons();if(location.hash==="#contact")renderContact();if(location.hash==="#message")renderMessage();if(location.hash==="#admin")renderAdmin()}catch(e){}
+  try{renderHome();renderCal();renderMem();renderNets();renderLinks();try{renderSess("pri");renderSess("jgt")}catch(e){};if(location.hash==="#temoignages")renderTem();if(location.hash==="#dons")renderDons();if(location.hash==="#contact")renderContact();if(location.hash==="#message")renderMessage();if(location.hash==="#admin")renderAdmin()}catch(e){}
 }
 
 /* Affichage public : bandeau direct + annonces */
@@ -850,20 +851,30 @@ async function upsertMsg(row){
 function admAudio(){
   const canRec=!!(navigator.mediaDevices&&window.MediaRecorder);
   $("#admBody").innerHTML=`<form class="admf" id="fAud">
+    <label>Émission<select id="uE"><option value="pb">Pause Bible (sous le message du jour)<\/option><option value="pri">Prière du lundi<\/option><option value="jgt">Jésus guérit toujours<\/option><\/select><\/label>
     <label>Date de l'émission<input type="date" id="uD" required value="${todayStr()}"><\/label>
+    <p class="note" id="uInfo"><\/p>
     <label>Orateur<input id="uO" value="Thomas Bocovossi"><\/label>
     <label>Fichier audio<input type="file" id="uF" accept="audio/*"><\/label>
     ${canRec?`<div class="recbox"><button type="button" class="chip" id="uRec">🎙️ Enregistrer maintenant<\/button><span id="uRecT"><\/span><audio id="uRecP" controls hidden><\/audio><\/div>`:""}
     <button class="btnp" type="submit">Publier l'audio<\/button><\/form>
-    <p class="note">L'audio apparaît sous le message de cette date. Format conseillé : MP3 ou M4A, moins de 20 Mo.<\/p>`;
+    <p class="note">Si l'audio arrive en retard, choisissez simplement la date de l'émission, même passée. Format conseillé : MP3 ou M4A, moins de 20 Mo.<\/p>`;
+  const info=()=>{const em=$("#uE").value,d=$("#uD").value;let t="";
+    if(em==="pb"){const e=SCHED.find(x=>x.d===d);t=e?"Message de ce jour : « "+e.t+" »":"Aucun message Pause Bible à cette date."}
+    else{const o=em==="pri"?PRI:JGT,x=o[d];t=x?"Fiche de ce jour : « "+x.t+" »":"Pas de fiche "+(em==="pri"?"de prière":"Jésus guérit toujours")+" à cette date (l'audio sera quand même publié)."}
+    const ex=em==="pb"?((REMOTE.messages||[]).find(m=>m.date===d)||{}).audio_url:((REMOTE.audios_em||[]).find(a=>a.emission===em&&a.date===d)||{}).url;
+    $("#uInfo").textContent=t+(ex?" · ⚠️ Un audio existe déjà : il sera remplacé.":"")};
+  $("#uE").onchange=info;$("#uD").onchange=info;info();
   if(canRec)$("#uRec").onclick=toggleRec;
   $("#fAud").onsubmit=async ev=>{ev.preventDefault();
     const f=$("#uF").files[0]||recBlob;if(!f){msg("Choisissez un fichier ou enregistrez un audio.");return}
     if(f.size>45*1024*1024){msg("Fichier trop lourd (plus de 45 Mo). Compressez-le d'abord.");return}
     const d=$("#uD").value,ext=(f.name&&f.name.includes(".")?f.name.split(".").pop():(f.type.includes("mp4")?"m4a":f.type.includes("ogg")?"ogg":"webm")).toLowerCase();
-    const path=`${d}-${Date.now()}.${ext}`;msg("Envoi de l'audio… ne fermez pas la page.");
+    const path=`${$("#uE").value==="pb"?"":$("#uE").value+"-"}${d}-${Date.now()}.${ext}`;msg("Envoi de l'audio… ne fermez pas la page.");
     try{await sb("/storage/v1/object/audios/"+path,{method:"POST",auth:true,raw:true,headers:{"Content-Type":f.type||"audio/mpeg","x-upsert":"true"},body:f});
-      await upsertMsg({date:d,audio_url:`${SB.url}/storage/v1/object/public/audios/${path}`,orateur:$("#uO").value.trim()||null});
+      const em=$("#uE").value,url=`${SB.url}/storage/v1/object/public/audios/${path}`;
+      if(em==="pb")await upsertMsg({date:d,audio_url:url,orateur:$("#uO").value.trim()||null});
+      else await sb("/rest/v1/audios_em?on_conflict=emission,date",{method:"POST",auth:true,headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:{emission:em,date:d,url,orateur:$("#uO").value.trim()||null}});
       recBlob=null;toast("Audio publié");await loadRemote();renderAdmin();msg("Audio publié pour le "+fmt(d,{day:"numeric",month:"long"})+".")}
     catch(e){msg(e.message)}};
 }
@@ -2626,7 +2637,9 @@ function sessCard(kind,d,open){
   const P=kind==="pri",s=(P?PRI:JGT)[d];
   const body=P?`<div class="verse">« ${esc(s.v)} » <b>${esc(s.ref)}<\/b><\/div><p>${esc(s.o)}<\/p><h4>Sujets de prière<\/h4><ol>${s.s.map(x=>`<li>${esc(x)}<\/li>`).join("")}<\/ol>`
              :`<p class="refs">${esc(s.ref)}<\/p><p>${esc(s.m)}<\/p><h4>Prions ensemble<\/h4><ol>${s.p.map(x=>`<li>${esc(x)}<\/li>`).join("")}<\/ol>`;
-  return `<details class="sess"${open?" open":""}><summary><span class="sd">${esc(fmt(d,{weekday:"long",day:"numeric",month:"long"}))}<\/span><b>${esc(s.t)}<\/b><\/summary>${body}<button class="wa-btn" data-sess="${kind}" data-d="${d}">Copier pour WhatsApp<\/button><\/details>`;
+  let au=null;try{au=(REMOTE.audios_em||[]).find(a=>a.emission===kind&&a.date===d)}catch(e){}
+  const aud=au?`<div class="player sessau"><b>🎧 Écouter l'émission<\/b>${au.orateur?`<small> · ${esc(au.orateur)}<\/small>`:""}<audio controls preload="none" src="${esc(au.url)}"><\/audio><button class="chip" data-dla="${esc(au.url)}" data-n="MRJE-${P?"Priere":"Jesus-guerit-toujours"}-${d}">⬇️ Télécharger l'audio<\/button><\/div>`:"";
+  return `<details class="sess"${open?" open":""}><summary><span class="sd">${esc(fmt(d,{weekday:"long",day:"numeric",month:"long"}))}${au?" · 🎧":""}<\/span><b>${esc(s.t)}<\/b><\/summary>${aud}${body}<button class="wa-btn" data-sess="${kind}" data-d="${d}">Copier pour WhatsApp<\/button><\/details>`;
 }
 function renderSess(kind){
   const P=kind==="pri",obj=P?PRI:JGT,el=$(P?"#priere":"#jesus-guerit");if(!el||!Object.keys(obj).length)return;
@@ -2789,5 +2802,6 @@ body.noscroll{overflow:hidden}
 .vmcan{width:100%;max-width:280px;align-self:center;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);background:#2e1645}
 .vmvid{width:100%;max-height:60vh;border-radius:14px;background:#000;margin:8px 0}
 </style>
+<style>.sessau{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px}.sessau audio{width:100%}.sessau .chip{align-self:flex-start}</style>
 </body>
 </html>
