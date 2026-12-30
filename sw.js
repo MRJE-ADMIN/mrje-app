@@ -1,5 +1,5 @@
 // MRJE – fonctionnement hors connexion
-const V='mrje-v21';
+const V='mrje-v22';
 const CORE=['./','index.html','logo.png','manifest.webmanifest','mrje-icon-192.png','mrje-icon-512.png','mrje-icon-maskable-512.png','img/EXH01.jpg','img/ETU01.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
