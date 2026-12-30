@@ -445,6 +445,7 @@ function renderMessage(){
     h+=`<div class="empty"><b>Développement en préparation.<\/b>Ce thème est programmé pour cette date. Le message complet apparaîtra ici dès qu'il sera rédigé.<\/div>`;
   }
   h+=`<div class="pager">${prev?`<button class="chip" id="pPrev">← ${esc(fmt(prev.d,{day:"numeric",month:"short"}))}<\/button>`:"<span><\/span>"}${next?`<button class="chip" id="pNext">${esc(fmt(next.d,{day:"numeric",month:"short"}))} →<\/button>`:""}<\/div>`;
+  h+=suivezHTML();
   $("#message").innerHTML=h;bindBack($("#message"));
   if(prev)$("#pPrev").onclick=()=>openMsg(prev.d);
   if(next)$("#pNext").onclick=()=>openMsg(next.d);
@@ -552,7 +553,7 @@ function renderHome(){
   ${BIDX[todayISO]!==undefined?`<p class="note" style="margin:8px 0 0"><a href="#bible">Voir tout le plan de lecture<\/a><\/p>`:""}
   <h3 class="sub">Nos émissions<\/h3>
   <div class="tiles">${["pb","pri","jgt","evg"].map(k=>`<a class="tile em-${k}${TILEIMG[k]?" has-img":""}" href="#${EM[k].v}"${TILEIMG[k]?` style="background-image:url('${TILEIMG[k]}')"`:""}>${TILEIMG[k]?"":ICO[k].replace("<svg ","<svg class=\"bg\" ")}${ICO[k]}<div><b>${EM[k].n}<\/b><small>${EM[k].w}<\/small><\/div><\/a>`).join("")}<\/div>
-  <div class="vhome"><span class="vk">Notre appel<\/span><p>« Réveille-toi, toi qui dors, relève-toi d'entre les morts, et Christ t'éclairera. »<\/p><b>Éphésiens 5.14<\/b><small>Réveiller les cœurs · Fortifier la foi · Annoncer l'Évangile<\/small><\/div>${linksHTML()}${temHomeHTML()}`;
+  <div class="vhome"><span class="vk">Notre appel<\/span><p>« Réveille-toi, toi qui dors, relève-toi d'entre les morts, et Christ t'éclairera. »<\/p><b>Éphésiens 5.14<\/b><small>Réveiller les cœurs · Fortifier la foi · Annoncer l'Évangile<\/small><\/div>${linksHTML()}${temHomeHTML()}${suivezHTML()}`;
   $("#featBtn").onclick=()=>openMsg(featured);bindRead($("#accueil"));
 }
 function renderNext(){const a=$("#next1");if(a)a.innerHTML=nextRdv()}
@@ -598,10 +599,12 @@ const NETIC={YouTube:'<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" heig
   Facebook:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#1877f2"/><path d="M13.2 19v-6h2l.3-2.4h-2.3V9.2c0-.7.2-1.1 1.2-1.1h1.2V6a16 16 0 0 0-1.8-.1c-1.8 0-3 1.1-3 3.1v1.7H9V13h1.8v6z" fill="#fff"/><\/svg>',
   TikTok:'<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#111"/><path d="M14 6c.3 1.6 1.4 2.6 3 2.7v2.2a5 5 0 0 1-3-1v4.4a3.6 3.6 0 1 1-3.6-3.6h.4v2.2a1.4 1.4 0 1 0 1 1.4V6z" fill="#fff"/><\/svg>',
   Vidéo:'<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="#6b4"/><path d="M10 9l5 3-5 3z" fill="#fff"/><\/svg>'};
+const DEF_NETS=[["facebook","https://www.facebook.com/mrje.officiel"],["youtube","https://www.youtube.com/@mrje.officiel"],["tiktok","https://www.tiktok.com/@mrje.officiel"]].map(([plateforme,lien])=>({plateforme,lien}));
 function netsHTML(){let rs=[];try{rs=(REMOTE.reseaux||[]).filter(r=>r.lien)}catch(e){}
-  if(!rs.length)return "";
+  if(!rs.length)rs=DEF_NETS;
   const N={facebook:"Facebook",youtube:"YouTube",tiktok:"TikTok"};
   return `<div class="nets">${rs.map(r=>`<a class="net" href="${esc(r.lien)}" target="_blank" rel="noopener">${NETIC[N[r.plateforme]]||""}<span>${N[r.plateforme]||r.plateforme}<\/span><\/a>`).join("")}<\/div>`}
+function suivezHTML(){return `<h3 class="sub">Suivez-nous<\/h3>${netsHTML()}`}
 function renderNets(){const b=$("#netBox");if(b)b.innerHTML=netsHTML()||`<p class="note">Nos pages Facebook, YouTube et TikTok seront bientôt ajoutées ici.<\/p>`}
 let vidF="Tout";
 function renderVids(){
@@ -1116,7 +1119,7 @@ function renderContact(){
   <p class="lead">Pour rejoindre le mouvement, poser une question, demander la prière ou une visite, écrivez à l'un de nos responsables.</p>
   ${c.filter(x=>x.tel).map(x=>`<div class="conc"><div><b>${esc(x.nom||"")}</b><small>${esc(x.role||"")}${x.role?" · ":""}${esc(telAff(x.tel))}</small></div><a class="wa-btn sm" href="${waLink(x.tel,"Bonjour "+(x.nom||"")+", je vous écris depuis l'application du MRJE. ")}" target="_blank" rel="noopener">WhatsApp</a><a class="chip" href="tel:+${String(x.tel).replace(/\D/g,"")}">Appeler</a></div>`).join("")}
   <h3 class="sub">Par e-mail</h3>
-  <div class="conc"><div><b>${esc(mail)}</b><small>Réponse sous quelques jours</small></div><a class="chip" href="mailto:${esc(mail)}?subject=${encodeURIComponent("Message depuis l'application MRJE")}">✉️ Écrire</a></div>`;
+  <div class="conc"><div><b>${esc(mail)}</b><small>Réponse sous quelques jours</small></div><a class="chip" href="mailto:${esc(mail)}?subject=${encodeURIComponent("Message depuis l'application MRJE")}">✉️ Écrire</a></div>${suivezHTML()}`;
   bindBack(v);
 }
 
