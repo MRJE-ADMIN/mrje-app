@@ -251,11 +251,15 @@ nav.tabs a svg{width:24px;height:24px}nav.tabs a.on{color:var(--vio2)}
       <ul><li>le thème et les passages bibliques de l'émission</li><li>l'audio complet, à écouter ou à partager</li><li>un résumé à lire en deux minutes</li></ul></div>
   </section>
 
+  <section class="view" id="saint-esprit"></section>
+
   <section class="view" id="programme">
     <h2>Programme</h2>
     <p class="lead" id="tzNote"></p>
     <div class="chips" id="antFilter"></div>
     <div id="weekList"></div>
+    <h3 class="sub">Chaque mois</h3>
+    <div class="dayblk"><b>Les jours du Saint-Esprit</b><ul class="slots" id="jseProg"></ul></div>
     <h3 class="sub">Événements à venir</h3>
     <div class="empty"><b>Aucun événement annoncé pour le moment.</b>Les jeûnes, croisades, temps de réveil et sorties spéciales de chaque antenne seront publiés ici avec leur date et leur lieu.</div>
   </section>
@@ -345,12 +349,14 @@ const ICO={
 pb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/><\/svg>',
 pri:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c-1 3-4 5-4 9a4 4 0 0 0 8 0c0-4-3-6-4-9zM8 21h8"/><\/svg>',
 jgt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/><\/svg>',
+jse:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c1.5 3 5 5 5 9.5A5 5 0 0 1 12 17a5 5 0 0 1-5-5.5C7 9 9 8 9.5 5c1.2 1.5 2 2.5 2.5 4 .6-2.4.3-4.6 0-7z"/><path d="M8 21h8"/><\/svg>',
 evg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l4-12 4 6 3-4 5 10z"/><circle cx="17" cy="5" r="2"/><\/svg>'};
 const TILEIMG=/*TILEIMG*/{};
 const EM={
 pb:{n:"Pause Bible",w:"Lundi au vendredi · 9h",d:"Exhortations et études bibliques approfondies.",v:"pause-bible"},
 pri:{n:"Prière et intercession",w:"Lundi · 23h",d:"Le thème, les sujets et l'audio de chaque soirée de prière.",v:"priere"},
 jgt:{n:"Jésus guérit toujours",w:"Samedi · 21h",d:"L'émission audio de foi et de guérison, à réécouter et partager.",v:"jesus-guerit"},
+jse:{n:"Les jours du Saint-Esprit",w:"3e semaine du mois · lundi, mardi, mercredi · 23h",d:"Trois jours de jeûne et de prière pour le réveil, chaque mois, en direct sur WhatsApp.",v:"saint-esprit"},
 evg:{n:"Évangélisation",w:"Mercredi · 15h",d:"Sorties d'évangélisation et visites aux malades.",v:"memorial"}};
 const WEEK=[
 {wd:1,h:9,em:"pb",t:"Pause Bible · Exhortation",where:"En ligne"},
@@ -368,6 +374,7 @@ function occ(s,base){const now=base||new Date();const d=new Date(now);const utcH
 function nextRdv(){
   const now=new Date();let best=null;
   for(const s of WEEK.filter(visible)){const d=occ(s,now);if(!best||d<best.d)best={d,s}}
+  for(const k of Object.keys(JSE)){const d=new Date(k+"T22:00:00Z");if(d>now&&(!best||d<=best.d)){best={d,s:{wd:d.getUTCDay(),h:23,t:"Les jours du Saint-Esprit · Jour "+JSE[k].j+"/3",where:"En direct sur WhatsApp"}};break}}
   const ms=best.d-now,j=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),mn=Math.floor(ms%36e5/6e4);
   const cd=j?`dans ${j} j ${h} h`:h?`dans ${h} h ${mn} min`:`dans ${mn} min`;
   return `<div><small>Prochain rendez-vous<\/small><strong>${esc(best.s.t)}<\/strong><small>${JOURS[best.s.wd].replace(/^./,c=>c.toUpperCase())} à ${hh(best.s.h)} · ${esc(best.s.where)}<\/small><\/div><div class="cd">${cd}<\/div>`;
@@ -383,8 +390,10 @@ const ready=e=>!!CONTENT[e.d];
 const todayISO=(()=>{const n=localNow();return n.toISOString().slice(0,10)})();
 /* les messages à venir ne sont visibles que par les administrateurs connectés */
 function isAdm(){try{return !!SESS}catch(e){return false}}
-function vis(e){return !!e&&(e.d<=todayISO||isAdm())}
-function visMonths(){return MKEYS.filter(k=>k<=todayISO.slice(0,7)||isAdm())}
+/* vrai seulement pour l'administrateur à qui l'émission est confiée */
+function canEm(k){try{return !!(SESS&&MYEM&&(MYEM.em||[]).includes(k))}catch(e){return false}}
+function vis(e){return !!e&&(e.d<=todayISO||canEm("pb"))}
+function visMonths(){return MKEYS.filter(k=>k<=todayISO.slice(0,7)||canEm("pb"))}
 let favs=store.get("mrje_favs",[]),month=MKEYS.find(k=>k>=todayISO.slice(0,7))||MKEYS[0],filt="Tout";
 const pastReady=SCHED.filter(e=>e.d<=todayISO&&ready(e));
 const featured=(pastReady.length?pastReady[pastReady.length-1]:SCHED.filter(e=>e.d<=todayISO).pop()||SCHED[0]).d;
@@ -395,6 +404,21 @@ wa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/><\/svg>',
 heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><\/svg>',
 note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><\/svg>'};
+/* Entête commune des textes partagés : émission, thème, orateur, date, passage */
+const SHL="━━━━━━━━━━━━━━";
+const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function shInfo(kind,d){
+  const dt=cap1(fmt(d,{weekday:"long",day:"numeric",month:"long",year:"numeric"})),nm=x=>x&&x!=="MRJE"?x:"";
+  if(kind==="msg"){const e=SCHED.find(x=>x.d===d),c=CONTENT[d]||{};
+    return {kind,d,t:e.t,ic:"📖",em:"Pause Bible",sub:KN[e.k]+(e.n?" n° "+e.n:""),or:c.audio?nm(c.audio.by):"Thomas Bocovossi",dt,ref:c.r||e.ref||"",v:c.v||"",
+      photo:c.photo||"",audio:c.audio?c.audio.src:"",h:"#message/"+d,col:"#4f2770",text:()=>plain(e)}}
+  const P=kind==="pri",s=kind==="jse"?jseGet(d):(P?PRI:JGT)[d],au=(REMOTE.audios_em||[]).find(a=>a.emission===kind&&a.date===d);
+  if(kind==="jse")return {kind,d,t:s.t,ic:"🔥",em:"Les jours du Saint-Esprit",sub:"Jour "+s.j+"/3 · Thème du mois : "+s.m,or:au?nm(au.orateur):"",dt:dt+" · 23h",ref:s.ref||"",v:s.v||"",
+    photo:"",audio:au?au.url:"",h:"#saint-esprit",col:"#9a3f1c",text:()=>jseText(d)};
+  return {kind,d,t:s.t,ic:P?"🙏":"✝️",em:P?"Prière et intercession":"Jésus guérit toujours",sub:"",or:au?nm(au.orateur):"",dt:dt+(P?" · 23h":" · 21h"),ref:s.ref||"",v:P?s.v:"",
+    photo:"",audio:au?au.url:"",h:P?"#priere":"#jesus-guerit",col:P?"#8a2b5c":"#1f7a6a",text:()=>P?priText(d):jgtText(d)}}
+function shHead(i){return `${i.ic} *MRJE · ${i.em.toUpperCase()}*${i.sub?"\n"+i.sub:""}\n${SHL}\n✨ *Thème : ${i.t}*\n${i.or?`🎙️ *Orateur :* ${i.or}\n`:""}📅 *Date :* ${i.dt}${i.ref?`\n📜 *Texte :* ${i.ref}`:""}\n${SHL}`}
+function shFoot(i){return `\n\n${SHL}\n— MRJE, Mouvement de Réveil des Jeunes Évangélistes\n👉 ${APPURL}${i.h}`}
 function plain(e){
   const c=CONTENT[e.d];if(!c)return "";
   const b=c.b.map(x=>x[0]==="#"?"*"+x.slice(1)+"*":x[0]===">"?"« "+x.slice(1).split("|")[0]+" » ("+x.split("|")[1]+")":x).join("\n\n");
@@ -403,7 +427,8 @@ function plain(e){
   const can=c.cant?"\n\n🎵 *Cantique du jour* : n° "+c.cant.n+" – "+c.cant.t:"";
   const pen=c.pensee?"\n\n💡 *Pensée du jour* : "+c.pensee:"";
   const bi=BIDX[e.d]!==undefined?"\n\n📚 *Bible en un an (jour "+(BIDX[e.d]+1)+")* : matin "+BIBLE[BIDX[e.d]].m+" ; soir "+BIBLE[BIDX[e.d]].s:"";
-  return `📖 *MRJE · Pause Bible – ${KN[e.k]}${e.n?" "+e.n:""}${e.ref?" ("+e.ref+")":""}*\n*${e.t}*\n${fmt(e.d,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}${c.v?"\n\n« "+c.v+" » ("+c.r+")":""}\n\n${b}${qs}${mem}${c.p?"\n\n🙏 *Prière* : "+c.p:""}${can}${pen}${bi}\n\n— MRJE, Mouvement de Réveil des Jeunes Évangélistes`;
+  const inf=shInfo("msg",e.d);
+  return `${shHead(inf)}${c.v?"\n\n« "+c.v+" »":""}\n\n${b}${qs}${mem}${c.p?"\n\n🙏 *Prière* : "+c.p:""}${can}${pen}${bi}${shFoot(inf)}`;
 }
 function bodyHTML(c){
   return c.b.map(p=>{
@@ -431,7 +456,7 @@ function renderMessage(){
       <button class="act" id="aFav" aria-pressed="${fav}">${AI.heart}<span>${fav?"Enregistré":"Favori"}<\/span><\/button><\/div>
     ${c.audio?`<div class="player"><div class="ph">${AI.play}<div><b>Émission audio<\/b><small>${esc(c.audio.by||"")}${c.audio.dur?" · "+esc(c.audio.dur):""}<\/small><\/div><\/div>
       <audio id="aud" controls preload="none" src="${esc(c.audio.src)}"><\/audio>
-      <div class="pspeed"><span>Vitesse<\/span>${[1,1.25,1.5].map(s=>`<button class="chip sp${s===1?" on":""}" data-s="${s}">×${s}<\/button>`).join("")}<button class="chip" data-dla="${esc(c.audio.src)}" data-n="${esc("MRJE-Pause-Bible-"+e.d)}">⬇️ Télécharger l'audio<\/button><\/div><\/div>`:""}
+      <div class="pspeed"><span>Vitesse<\/span>${[1,1.25,1.5].map(s=>`<button class="chip sp${s===1?" on":""}" data-s="${s}">×${s}<\/button>`).join("")}<button class="chip" data-dla="${esc(c.audio.src)}" data-n="${esc("MRJE-Pause-Bible-"+e.d)}">⬇️ Télécharger l'audio<\/button><button class="chip" data-sh="msg" data-d="${e.d}" data-au="1">📤 Partager l'audio<\/button><\/div><\/div>`:""}
     ${c.v?`<blockquote class="verse">${esc(c.v)}<cite>${esc(c.r)} · Louis Segond 1910<\/cite><\/blockquote>`:""}
     <div class="body">${bodyHTML(c)}<\/div>
     ${c.src?`<p class="src">Source des faits cités : ${esc(c.src)}<\/p>`:""}
@@ -481,7 +506,7 @@ function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}speaking=false}
 function listen(){
   const b=$("#aListen");
   if(speaking){stopSpeak();b.innerHTML=AI.play+"<span>Écouter<\/span>";return}
-  try{const e=SCHED.find(x=>x.d===curD);const u=new SpeechSynthesisUtterance(plain(e).replace(/[*📖🙏🎵💡]/gu,"").split("— MRJE")[0]);
+  try{const e=SCHED.find(x=>x.d===curD);const u=new SpeechSynthesisUtterance(plain(e).replace(/[*]|\p{Extended_Pictographic}|━+|\uFE0F/gu,"").split("— MRJE")[0]);
     u.lang="fr-FR";u.rate=.95;u.onend=()=>{speaking=false;const x=$("#aListen");if(x)x.innerHTML=AI.play+"<span>Écouter<\/span>"};
     speechSynthesis.cancel();speechSynthesis.speak(u);speaking=true;b.innerHTML=AI.stop+"<span>Arrêter<\/span>";
   }catch(e){toast("Lecture vocale indisponible sur cet appareil")}
@@ -539,7 +564,9 @@ function renderBible(){
 /* ---------- Accueil ---------- */
 function renderHome(){
   const n=localNow(),wd=n.getUTCDay(),mins=n.getUTCHours()*60+n.getUTCMinutes();
-  const todays=WEEK.filter(s=>s.wd===wd&&visible(s)).sort((a,b)=>a.h-b.h);
+  let todays=WEEK.filter(s=>s.wd===wd&&visible(s));
+  if(JSE[todayISO]){todays=todays.filter(s=>s.em!=="pri");todays.push({wd,h:23,em:"jse",t:"Les jours du Saint-Esprit · Jour "+JSE[todayISO].j+"/3",where:"En direct sur WhatsApp"})}
+  todays.sort((a,b)=>a.h-b.h);
   const e=SCHED.find(x=>x.d===featured),c=CONTENT[featured];
   const exc=c?c.v.split(/[;:!?]\s|\.\s/)[0]:"";
   $("#accueil").innerHTML=`
@@ -552,7 +579,7 @@ function renderHome(){
   ${BIDX[todayISO]!==undefined?readHTML(todayISO,"Lecture du jour"):`<div class="bible"><div class="bh"><b>Le plan commence le vendredi 1er janvier 2027<\/b><small>Toute la Bible en 365 jours : l'Ancien Testament le matin, le Nouveau Testament, les Psaumes et les Proverbes le soir.<\/small><\/div><a class="go2" href="#bible">Voir le plan de lecture<\/a><\/div>`}
   ${BIDX[todayISO]!==undefined?`<p class="note" style="margin:8px 0 0"><a href="#bible">Voir tout le plan de lecture<\/a><\/p>`:""}
   <h3 class="sub">Nos émissions<\/h3>
-  <div class="tiles">${["pb","pri","jgt","evg"].map(k=>`<a class="tile em-${k}${TILEIMG[k]?" has-img":""}" href="#${EM[k].v}"${TILEIMG[k]?` style="background-image:url('${TILEIMG[k]}')"`:""}>${TILEIMG[k]?"":ICO[k].replace("<svg ","<svg class=\"bg\" ")}${ICO[k]}<div><b>${EM[k].n}<\/b><small>${EM[k].w}<\/small><\/div><\/a>`).join("")}<\/div>
+  <div class="tiles">${["pb","pri","jse","jgt","evg"].map(k=>`<div class="tile em-${k}${TILEIMG[k]?" has-img":""}"${TILEIMG[k]?` style="background-image:url('${TILEIMG[k]}')"`:""}>${TILEIMG[k]?"":ICO[k].replace("<svg ","<svg class=\"bg\" ")}${ICO[k]}<div><b>${EM[k].n}<\/b><small>${EM[k].w}<\/small><\/div><\/div>`).join("")}<\/div>
   <div class="vhome"><span class="vk">Notre appel<\/span><p>« Réveille-toi, toi qui dors, relève-toi d'entre les morts, et Christ t'éclairera. »<\/p><b>Éphésiens 5.14<\/b><small>Réveiller les cœurs · Fortifier la foi · Annoncer l'Évangile<\/small><\/div>${linksHTML()}${temHomeHTML()}${suivezHTML()}`;
   $("#featBtn").onclick=()=>openMsg(featured);bindRead($("#accueil"));
 }
@@ -560,13 +587,15 @@ function renderNext(){const a=$("#next1");if(a)a.innerHTML=nextRdv()}
 
 /* ---------- Émissions ---------- */
 function renderEm(){
-  $("#emList").innerHTML=["pb","pri","jgt"].map(k=>`<button class="emcard" data-go="${EM[k].v}"><span class="ic em-${k}">${ICO[k]}<\/span><span><span class="when">${EM[k].w}<\/span><b>${EM[k].n}<\/b><small>${EM[k].d}<\/small><\/span><\/button>`).join("");
+  $("#emList").innerHTML=["pb","pri","jse","jgt"].map(k=>`<button class="emcard" data-go="${EM[k].v}"><span class="ic em-${k}">${ICO[k]}<\/span><span><span class="when">${EM[k].w}<\/span><b>${EM[k].n}<\/b><small>${EM[k].d}<\/small><\/span><\/button>`).join("");
   $("#emList").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>location.hash=b.dataset.go);
 }
 
 /* ---------- Programme ---------- */
 let antF="all";
 function renderProg(){
+  try{const ds=Object.keys(JSE).sort(),mo=[...new Set(ds.map(d=>d.slice(0,7)))].filter(m=>ds.filter(d=>d.startsWith(m)).pop()>=todayISO).slice(0,3);
+    $("#jseProg").innerHTML=mo.map(m=>{const md=ds.filter(d=>d.startsWith(m));return `<li class="slotc"><span class="h">23h<\/span><div><b>${esc(fmt(md[0],{day:"numeric"}))}–${esc(fmt(md[2],{day:"numeric",month:"long"}))} · ${esc(JSE[md[0]].m)}<\/b><small>Lundi, mardi, mercredi · jeûne et prière · en direct sur WhatsApp<\/small><\/div><\/li>`}).join("")+`<li class="slotc"><span class="h">ℹ️<\/span><div><small>Ces lundis-là, la prière du lundi devient le 1er jour des Jours du Saint-Esprit.<\/small><\/div><\/li>`}catch(e){}
   $("#tzNote").textContent=`Horaires à l'heure ${tz()?"du Bénin":"du Togo (1 heure de moins qu'au Bénin)"}. Les émissions en ligne sont pour tous.`;
   $("#antFilter").innerHTML=[{id:"all",n:"Toutes les antennes"},...ANT].map(a=>`<button class="chip${a.id===antF?" on":""}" data-a="${a.id}">${esc(a.n)}<\/button>`).join("");
   $("#antFilter").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{antF=c.dataset.a;renderProg()});
@@ -632,8 +661,8 @@ function renderAnt(){try{renderNets()}catch(e){}
 }
 
 /* ---------- Navigation ---------- */
-const VIEWS=["accueil","bible","emissions","pause-bible","message","priere","jesus-guerit","programme","memorial","mrje","reglages","admin","temoignages","dons","contact"];
-const TABOF={"pause-bible":"emissions",message:"emissions",priere:"emissions","jesus-guerit":"emissions",reglages:"accueil",bible:"accueil",admin:"mrje",temoignages:"mrje",dons:"mrje",contact:"mrje"};
+const VIEWS=["accueil","bible","emissions","pause-bible","message","priere","jesus-guerit","programme","memorial","mrje","reglages","admin","temoignages","dons","contact","saint-esprit"];
+const TABOF={"pause-bible":"emissions",message:"emissions",priere:"emissions","jesus-guerit":"emissions","saint-esprit":"emissions",reglages:"accueil",bible:"accueil",admin:"mrje",temoignages:"mrje",dons:"mrje",contact:"mrje"};
 function bindBack(root){root.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{location.hash=b.dataset.back})}
 function route(){
   const md=location.hash.match(/^#message\/(\d{4}-\d{2}-\d{2})$/);
@@ -647,6 +676,7 @@ function route(){
   if(v==="admin")renderAdmin();if(v==="temoignages")renderTem();if(v==="dons")renderDons();if(v==="contact")renderContact();
   if(v==="reglages")renderPushSet();
   if(v==="priere")renderSess("pri");
+  if(v==="saint-esprit")renderJSE();
   if(v==="jesus-guerit")renderSess("jgt");
   scrollTo(0,0);
 }
@@ -666,8 +696,17 @@ addEventListener("hashchange",route);
 /* ---------- Connexion Supabase : annonces, messages modifiés, audios, direct ---------- */
 const SB={url:"https://snusfynbjdhsieuxhcpu.supabase.co",key:"sb_publishable_OLFIqeeOb_8Mvvnxnaw_Tw_DiSFTi2s"};
 let SESS=store.get("mrje_sess",null);
+/* Émissions confiées à l'administrateur connecté (table admin_emissions, chacun ne lit que sa ligne) */
+let MYEM=store.get("mrje_role",null);
+function setRole(x){MYEM=x;store.set("mrje_role",x)}
+async function loadRole(){
+  if(!SESS)return;
+  try{const x=((await sb("/rest/v1/admin_emissions?select=nom,emissions",{auth:true}))||[])[0]||{};setRole({nom:x.nom||"",em:x.emissions||[]})}
+  catch(e){if(/find the table|does not exist|schema cache/i.test(e.message))setRole({nom:"",em:[],miss:true})}
+}
+function defOr(){return canEm("pb")||!MYEM||!MYEM.nom?"Thomas Bocovossi":MYEM.nom}
 let REMOTE=store.get("mrje_remote",{annonces:[],messages:[],direct:null});
-const BASE_CONTENT={},BASE_SCHED={};
+const BASE_CONTENT={},BASE_SCHED={},BASE_FI={pri:{},jgt:{}};
 SCHED.forEach(e=>{BASE_SCHED[e.d]={...e}});
 Object.keys(CONTENT).forEach(d=>{BASE_CONTENT[d]=CONTENT[d]});
 
@@ -697,8 +736,8 @@ async function toEmail(id){
   if(!e)throw new Error("Numéro inconnu. Utilisez votre adresse e-mail.");
   return e;
 }
-async function login(id,pw){const email=await toEmail(id);saveSess(await sb("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password:pw}}))}
-function logout(){SESS=null;store.set("mrje_sess",null)}
+async function login(id,pw){const email=await toEmail(id);saveSess(await sb("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password:pw}}));setRole(null);admTab="annonce";await loadRole()}
+function logout(){SESS=null;store.set("mrje_sess",null);setRole(null);admTab="annonce"}
 const APP_URL=location.origin+location.pathname;
 async function sendReset(id){const email=await toEmail(id);await sb("/auth/v1/recover?redirect_to="+encodeURIComponent(APP_URL),{method:"POST",body:{email}});return email}
 async function setPw(pw){await sb("/auth/v1/user",{method:"PUT",auth:true,body:{password:pw}})}
@@ -708,7 +747,7 @@ let RECOVERY=false;
 function checkAuthHash(){
   const h=location.hash.slice(1);if(!/access_token=|error_description=/.test(h))return false;
   const q=new URLSearchParams(h);
-  if(q.get("access_token")){saveSess({access_token:q.get("access_token"),refresh_token:q.get("refresh_token"),expires_at:+q.get("expires_at")||0,expires_in:+q.get("expires_in")||3600});RECOVERY=q.get("type")==="recovery"}
+  if(q.get("access_token")){setRole(null);saveSess({access_token:q.get("access_token"),refresh_token:q.get("refresh_token"),expires_at:+q.get("expires_at")||0,expires_in:+q.get("expires_in")||3600});RECOVERY=q.get("type")==="recovery"}
   else if(q.get("error_description"))setTimeout(()=>toast("Lien expiré ou déjà utilisé. Redemandez-en un."),800);
   history.replaceState(null,"","#admin");return true;
 }
@@ -717,6 +756,8 @@ addEventListener("hashchange",()=>{if(checkAuthHash())route()});
 
 /* Appliquer les données venues de l'espace administrateur */
 function applyRemote(){
+  for(const [k,o,b] of [["pri",PRI,BASE_FI.pri],["jgt",JGT,BASE_FI.jgt]]){Object.keys(o).forEach(d=>{if(!b[d])delete o[d]});Object.assign(o,b);
+    (REMOTE.fiches_em||[]).forEach(x=>{if(x.emission===k&&x.data)o[x.date]=Object.assign({},b[x.date]||{},x.data)})}
   // remettre le programme et les contenus d'origine, puis appliquer les modifications
   for(let i=SCHED.length-1;i>=0;i--){const e=SCHED[i];if(BASE_SCHED[e.d])Object.assign(e,BASE_SCHED[e.d]);else SCHED.splice(i,1)}
   Object.keys(CONTENT).forEach(d=>{if(!BASE_CONTENT[d])delete CONTENT[d]});
@@ -739,7 +780,8 @@ function applyRemote(){
 }
 async function loadRemote(){
   try{
-    const [a,m,dr,mem,vd,rs,tm,pa,ae]=await Promise.all([
+    const rl=loadRole();
+    const [a,m,dr,mem,vd,rs,tm,pa,ae,jf,fe]=await Promise.all([
       sb("/rest/v1/annonces?select=*&actif=eq.true&order=quand.asc.nullslast"),
       sb("/rest/v1/messages?select=*"),
       sb("/rest/v1/direct?select=*&id=eq.1"),
@@ -748,13 +790,15 @@ async function loadRemote(){
       sb("/rest/v1/reseaux?select=*").catch(()=>[]),
       sb("/rest/v1/temoignages?select=id,nom,ville,eglise,texte,audio,publie_le,created_at&statut=eq.publie&order=publie_le.desc.nullslast&limit=100").catch(()=>[]),
       sb("/rest/v1/parametres?select=*").catch(()=>[]),
-      sb("/rest/v1/audios_em?select=*&order=date.desc").catch(()=>[])]);
-    REMOTE={annonces:a||[],messages:m||[],direct:(dr&&dr[0])||null,memorial:mem||[],videos:vd||[],reseaux:rs||[],temoignages:tm||[],parametres:pa||[],audios_em:ae||[]};store.set("mrje_remote",REMOTE);
+      sb("/rest/v1/audios_em?select=*&order=date.desc").catch(()=>[]),
+      sb("/rest/v1/jse_fiches?select=*").catch(()=>[]),
+      sb("/rest/v1/fiches_em?select=*").catch(()=>[])]);await rl;
+    REMOTE={annonces:a||[],messages:m||[],direct:(dr&&dr[0])||null,memorial:mem||[],videos:vd||[],reseaux:rs||[],temoignages:tm||[],parametres:pa||[],audios_em:ae||[],jse_fiches:jf||[],fiches_em:fe||[]};store.set("mrje_remote",REMOTE);
     applyRemote();refreshRemoteViews();
   }catch(e){/* hors connexion : on garde la dernière copie */}
 }
 function refreshRemoteViews(){
-  try{renderHome();renderCal();renderMem();renderNets();renderLinks();try{renderSess("pri");renderSess("jgt")}catch(e){};if(location.hash==="#temoignages")renderTem();if(location.hash==="#dons")renderDons();if(location.hash==="#contact")renderContact();if(location.hash==="#message")renderMessage();if(location.hash==="#admin")renderAdmin()}catch(e){}
+  try{renderHome();renderMonths();renderCal();renderMem();renderNets();renderLinks();try{renderSess("pri");renderSess("jgt");renderJSE()}catch(e){};if(location.hash==="#temoignages")renderTem();if(location.hash==="#dons")renderDons();if(location.hash==="#contact")renderContact();if(location.hash==="#message")renderMessage();if(location.hash==="#admin")renderAdmin()}catch(e){}
 }
 
 /* Affichage public : bandeau direct + annonces */
@@ -770,6 +814,7 @@ function annoncesHTML(){
 }
 
 /* ---------- Espace administrateur (accès caché) ---------- */
+const EMN={pb:"Pause Bible",pri:"Prière du lundi",jgt:"Jésus guérit toujours",jse:"Les jours du Saint-Esprit"};
 let admTab="annonce",rec=null,recChunks=[],recBlob=null,recT=null;
 const todayStr=()=>localNow().toISOString().slice(0,10);
 function renderAdmin(){
@@ -813,17 +858,21 @@ function renderAdmin(){
       catch(e){$("#admMsg").textContent=/rate|seconds/i.test(e.message)?"Trop de demandes. Réessayez dans une heure.":e.message}};
     return;
   }
-  const tabs=[["annonce","📢 Annonce"],["audio","🎧 Audio"],["message","📖 Message"],["direct","🔴 Direct"],["memorial","📷 Mémorial"],["videos","🎬 Vidéos"],["temoignages","💬 Témoignages"],["dons","💝 Dons et contacts"],["stats","📊 Statistiques"],["vmaker","🎞️ Audio → Vidéo"]];
+  const tabs=[["annonce","📢 Annonce"],["audio","🎧 Audio"],["message","📖 Message"],["direct","🔴 Direct"],["memorial","📷 Mémorial"],["videos","🎬 Vidéos"],["temoignages","💬 Témoignages"],["dons","💝 Dons et contacts"],["stats","📊 Statistiques"],["vmaker","🎞️ Audio → Vidéo"],["pri","🙏 Prière du lundi"],["jgt","✝️ Jésus guérit toujours"],["jse","🔥 Jours du Saint-Esprit"]]
+    .filter(([k])=>k==="message"?canEm("pb"):["pri","jgt","jse"].includes(k)?canEm(k):k==="audio"?Object.keys(EMN).some(canEm):true);
+  if(!tabs.some(t=>t[0]===admTab))admTab="annonce";
+  const mine=Object.keys(EMN).filter(canEm).map(k=>EMN[k]);
   v.innerHTML=`<button class="back" data-back="mrje">← Retour<\/button>
   <h2 class="adm-h">Espace administrateur<\/h2>
   <p class="note">Connecté : ${esc(SESS.email||"")} · <a href="#admin" id="admPwL">Changer mon mot de passe<\/a> · <a href="#admin" id="admOut">Se déconnecter<\/a><\/p>
+  <div class="okbox">${MYEM&&MYEM.nom?`<b>${esc(MYEM.nom)}<\/b><br>`:""}${MYEM&&MYEM.miss?"La répartition des émissions n'est pas encore installée dans Supabase.":mine.length?"Vos émissions : "+esc(mine.join(", ")):"Aucune émission ne vous est confiée. Vous avez accès aux onglets communs."}<\/div>
   <div class="chips">${tabs.map(([k,n])=>`<button class="chip${admTab===k?" on":""}" data-t="${k}">${n}<\/button>`).join("")}<\/div>
   <div id="admBody"><\/div><p class="admmsg" id="admMsg"><\/p>`;
   bindBack(v);
-  $("#admOut").onclick=ev=>{ev.preventDefault();logout();renderAdmin();try{renderMonths();renderCal()}catch(e){};toast("Déconnecté")};
+  $("#admOut").onclick=ev=>{ev.preventDefault();logout();if(!vis(SCHED.find(x=>x.d===curD))){curD=featured;$("#message").innerHTML=""}renderAdmin();try{renderMonths();renderCal()}catch(e){};toast("Déconnecté")};
   $("#admPwL").onclick=ev=>{ev.preventDefault();admTab="pw";renderAdmin()};
   v.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{admTab=b.dataset.t;renderAdmin()});
-  ({annonce:admAnnonce,audio:admAudio,message:admMessage,direct:admDirect,memorial:admMemorial,videos:admVideos,temoignages:admTem,dons:admDons,stats:admStats,vmaker:admVTexte})[admTab]();
+  ({annonce:admAnnonce,audio:admAudio,message:admMessage,direct:admDirect,memorial:admMemorial,videos:admVideos,temoignages:admTem,dons:admDons,stats:admStats,vmaker:admVTexte,jse:admJSE,pri:()=>admFiche("pri"),jgt:()=>admFiche("jgt")})[admTab]();
 }
 const msg=t=>{const e=$("#admMsg");if(e)e.textContent=t};
 const EMIS=["Pause Bible","Prière et intercession","Jésus guérit toujours","Évangélisation","Autre"];
@@ -854,17 +903,17 @@ async function upsertMsg(row){
 function admAudio(){
   const canRec=!!(navigator.mediaDevices&&window.MediaRecorder);
   $("#admBody").innerHTML=`<form class="admf" id="fAud">
-    <label>Émission<select id="uE"><option value="pb">Pause Bible (sous le message du jour)<\/option><option value="pri">Prière du lundi<\/option><option value="jgt">Jésus guérit toujours<\/option><\/select><\/label>
+    <label>Émission<select id="uE">${Object.keys(EMN).filter(canEm).map(k=>`<option value="${k}">${EMN[k]}${k==="pb"?" (sous le message du jour)":""}<\/option>`).join("")}<\/select><\/label>
     <label>Date de l'émission<input type="date" id="uD" required value="${todayStr()}"><\/label>
     <p class="note" id="uInfo"><\/p>
-    <label>Orateur<input id="uO" value="Thomas Bocovossi"><\/label>
+    <label>Orateur<input id="uO" value="${esc(defOr())}"><\/label>
     <label>Fichier audio<input type="file" id="uF" accept="audio/*"><\/label>
     ${canRec?`<div class="recbox"><button type="button" class="chip" id="uRec">🎙️ Enregistrer maintenant<\/button><span id="uRecT"><\/span><audio id="uRecP" controls hidden><\/audio><\/div>`:""}
     <button class="btnp" type="submit">Publier l'audio<\/button><\/form>
     <p class="note">Si l'audio arrive en retard, choisissez simplement la date de l'émission, même passée. Format conseillé : MP3 ou M4A, moins de 20 Mo.<\/p>`;
   const info=()=>{const em=$("#uE").value,d=$("#uD").value;let t="";
     if(em==="pb"){const e=SCHED.find(x=>x.d===d);t=e?"Message de ce jour : « "+e.t+" »":"Aucun message Pause Bible à cette date."}
-    else{const o=em==="pri"?PRI:JGT,x=o[d];t=x?"Fiche de ce jour : « "+x.t+" »":"Pas de fiche "+(em==="pri"?"de prière":"Jésus guérit toujours")+" à cette date (l'audio sera quand même publié)."}
+    else{const x=em==="jse"?jseGet(d):(em==="pri"?PRI:JGT)[d];t=x?"Fiche de ce jour : « "+x.t+" »":"Pas de fiche à cette date (l'audio sera quand même publié)."}
     const ex=em==="pb"?((REMOTE.messages||[]).find(m=>m.date===d)||{}).audio_url:((REMOTE.audios_em||[]).find(a=>a.emission===em&&a.date===d)||{}).url;
     $("#uInfo").textContent=t+(ex?" · ⚠️ Un audio existe déjà : il sera remplacé.":"")};
   $("#uE").onchange=info;$("#uD").onchange=info;info();
@@ -936,7 +985,7 @@ function shrink(file,max=1600,q=.82){return new Promise((ok,ko)=>{const u=URL.cr
   im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight,r=Math.min(1,max/Math.max(w,h));const c=document.createElement("canvas");c.width=Math.round(w*r);c.height=Math.round(h*r);
     c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error("Photo illisible")),"image/jpeg",q)};
   im.onerror=()=>ko(new Error("Photo illisible : "+file.name));im.src=u})}
-function admMemorial(){
+function admMemorial0(){
   const all=REMOTE.memorial||[];
   $("#admBody").innerHTML=`<form class="admf" id="fMem">
     <label>Titre de l'album<input id="aT" required maxlength="120" placeholder="Ex. Sortie d'évangélisation à Banikanni"><\/label>
@@ -951,7 +1000,7 @@ function admMemorial(){
     <button class="btnp" type="submit">Publier l'album<\/button><\/form>
     <p class="note">Les photos sont réduites automatiquement avant l'envoi. Évitez les photos où l'on reconnaît un malade sans son accord.<\/p>
     <h3 class="sub">Albums en ligne<\/h3>
-    ${all.length?all.map(a=>`<div class="annc"><b>${esc(a.titre)}<\/b><small>${esc(fmt(a.date,{day:"numeric",month:"long",year:"numeric"}))} · ${(a.photos||[]).length} photo(s)<\/small><button class="chip" data-delm="${a.id}">Supprimer<\/button><\/div>`).join(""):`<p class="note">Aucun album pour le moment.<\/p>`}`;
+    ${all.length?all.map(a=>`<div class="annc"><b>${esc(a.titre)}<\/b><small>${esc(fmt(a.date,{day:"numeric",month:"long",year:"numeric"}))} · ${(a.photos||[]).length} photo(s)<\/small><button class="chip" data-edm="${a.id}">✏️ Modifier<\/button><button class="chip" data-delm="${a.id}">Supprimer<\/button><\/div>`).join(""):`<p class="note">Aucun album pour le moment.<\/p>`}`;
   $("#aF").onchange=()=>{$("#aPrev").innerHTML=[...$("#aF").files].slice(0,30).map(f=>`<img src="${URL.createObjectURL(f)}" alt="">`).join("")};
   $("#fMem").onsubmit=async ev=>{ev.preventDefault();
     const fs=[...$("#aF").files];if(!fs.length){msg("Choisissez au moins une photo.");return}
@@ -970,6 +1019,39 @@ function admMemorial(){
     try{const ps=(a.photos||[]).map(u=>u.split("/public/memorial/")[1]).filter(Boolean);
       if(ps.length)await sb("/storage/v1/object/memorial",{method:"DELETE",auth:true,body:{prefixes:ps}}).catch(()=>{});
       await sb("/rest/v1/memorial?id=eq."+a.id,{method:"DELETE",auth:true});toast("Album supprimé");await loadRemote();renderAdmin()}catch(e){msg(e.message)}});
+}
+/* Mémorial : modifier un album déjà publié */
+let memEdit=null,memKeep=[];
+function admMemorial(){
+  admMemorial0();
+  const B=$("#admBody");
+  B.querySelectorAll("[data-edm]").forEach(b=>b.onclick=()=>{memEdit=b.dataset.edm;const a=(REMOTE.memorial||[]).find(x=>String(x.id)===memEdit);memKeep=[...((a&&a.photos)||[])];admMemorial();window.scrollTo(0,0)});
+  if(!memEdit)return;
+  const a=(REMOTE.memorial||[]).find(x=>String(x.id)===memEdit);if(!a){memEdit=null;return}
+  const F=$("#fMem");
+  F.insertAdjacentHTML("beforebegin",`<div class="okbox">✏️ Vous modifiez l'album « ${esc(a.titre)} ».</div>`);
+  $("#aT").value=a.titre||"";$("#aK").value=a.type||"Évangélisation";$("#aD").value=a.date||"";$("#aL").value=a.lieu||"";$("#aA").value=a.antenne||"Parakou";$("#aX").value=a.texte||"";$("#aV").value=a.video||"";
+  const lab=$("#aF").closest("label");lab.firstChild.textContent="Ajouter des photos (facultatif)";
+  lab.insertAdjacentHTML("beforebegin",`<div><b>Photos de l'album</b> <small class="note">touchez ✕ pour retirer une photo</small><div class="aprev mk" id="aKeep"></div></div>`);
+  const drawKeep=()=>{$("#aKeep").innerHTML=memKeep.map((u,i)=>`<span class="kp"><img src="${esc(u)}" alt=""><button type="button" data-rk="${i}" aria-label="Retirer">✕</button></span>`).join("")||`<p class="note">Aucune photo gardée.</p>`;
+    $("#aKeep").querySelectorAll("[data-rk]").forEach(x=>x.onclick=()=>{memKeep.splice(+x.dataset.rk,1);drawKeep()})};drawKeep();
+  const sbm=F.querySelector('button[type=submit]');sbm.textContent="Enregistrer les modifications";
+  sbm.insertAdjacentHTML("afterend",`<button class="chip" type="button" id="aCancel">Annuler</button>`);
+  $("#aCancel").onclick=()=>{memEdit=null;admMemorial()};
+  F.onsubmit=async ev=>{ev.preventDefault();
+    const fs=[...$("#aF").files];if(memKeep.length+fs.length===0){msg("Gardez ou ajoutez au moins une photo.");return}
+    if(memKeep.length+fs.length>30){msg("30 photos au maximum par album.");return}
+    const d=$("#aD").value,urls=[];
+    try{for(let i=0;i<fs.length;i++){msg(`Envoi de la photo ${i+1} sur ${fs.length}…`);
+        const bl=await shrink(fs[i]),path=`${d}/${Date.now()}-${i}.jpg`;
+        await sb("/storage/v1/object/memorial/"+path,{method:"POST",auth:true,raw:true,headers:{"Content-Type":"image/jpeg","x-upsert":"true"},body:bl});
+        urls.push(`${SB.url}/storage/v1/object/public/memorial/${path}`)}
+      msg("Enregistrement…");
+      await sb("/rest/v1/memorial?id=eq."+a.id,{method:"PATCH",auth:true,headers:{Prefer:"return=minimal"},body:{titre:$("#aT").value.trim(),type:$("#aK").value,date:d,lieu:$("#aL").value.trim()||null,antenne:$("#aA").value,texte:$("#aX").value.trim()||null,photos:[...memKeep,...urls],video:$("#aV").value.trim()||null}});
+      const gone=(a.photos||[]).filter(u=>!memKeep.includes(u)).map(u=>u.split("/public/memorial/")[1]).filter(Boolean);
+      if(gone.length)await sb("/storage/v1/object/memorial",{method:"DELETE",auth:true,body:{prefixes:gone}}).catch(()=>{});
+      memEdit=null;toast("Album modifié");await loadRemote();admMemorial();msg("Album modifié.")}
+    catch(e){msg(e.message)}};
 }
 /* Vidéos : liens vers Facebook, YouTube, TikTok (aucune vidéo stockée dans l'appli) */
 const NETS=[["facebook","Facebook"],["youtube","YouTube"],["tiktok","TikTok"]];
@@ -1252,20 +1334,77 @@ async function shareIt(o){
     catch(e){if(e&&e.name==="AbortError")return}}
   shareSheet(o.t,text,url);
 }
+/* Affiche carrée (thème, orateur, date) envoyée avec le lien */
+async function shCard(i){
+  const W=1080,cv=document.createElement("canvas");cv.width=cv.height=W;const x=cv.getContext("2d"),F="Outfit, sans-serif";
+  try{await Promise.all([document.fonts.load("700 60px Outfit"),document.fonts.load("500 36px Outfit")])}catch(e){}
+  const img=u=>new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.onerror=()=>r(null);m.src=u});
+  const [ph,lg]=await Promise.all([i.photo?img(i.photo):null,img("logo.png")]);
+  x.fillStyle=i.col;x.fillRect(0,0,W,W);
+  if(ph){const H=560,k=Math.max(W/ph.width,H/ph.height),w=ph.width*k,h=ph.height*k;x.save();x.beginPath();x.rect(0,0,W,H);x.clip();x.drawImage(ph,(W-w)/2,(H-h)/2,w,h);x.restore();
+    const g=x.createLinearGradient(0,170,0,H+2);g.addColorStop(0,i.col+"00");g.addColorStop(1,i.col);x.fillStyle=g;x.fillRect(0,170,W,H-168)}
+  if(lg){const s=116;x.save();x.beginPath();x.arc(118,118,s/2+6,0,7);x.fillStyle="#fff";x.fill();x.beginPath();x.arc(118,118,s/2,0,7);x.clip();x.drawImage(lg,118-s/2,118-s/2,s,s);x.restore()}
+  x.textBaseline="alphabetic";
+  x.font=`700 34px ${F}`;const pw=x.measureText(i.em.toUpperCase()).width+56;x.fillStyle="#e8742a";x.beginPath();x.roundRect?x.roundRect(200,86,pw,64,32):x.rect(200,86,pw,64);x.fill();
+  x.fillStyle="#fff";x.fillText(i.em.toUpperCase(),228,130);
+  const wrap=(t,mw)=>{const o=[];let l="";for(const w of t.replace(/ ([:;?!»])/g,"\u00a0$1").replace(/« /g,"«\u00a0").split(" ")){const n=l?l+" "+w:w;if(l&&x.measureText(n).width>mw){o.push(l);l=w}else l=n}if(l)o.push(l);return o};
+  const inf=[i.or&&["Orateur",i.or],["Date",i.dt],i.ref&&["Texte",i.ref]].filter(Boolean),fy=W-54,iy=fy-62-(inf.length-1)*56;
+  let fs=84,L;do{x.font=`700 ${fs}px ${F}`;L=wrap(i.t,W-128);fs-=4}while((L.length>3||L.some(l=>x.measureText(l).width>W-128))&&fs>40);fs+=4;
+  const lh=fs*1.12,bot=ph?iy-112:(200+iy)/2+L.length*lh/2,top=bot-(L.length-1)*lh;
+  x.font=`700 34px ${F}`;x.fillStyle="#ffc59a";x.fillText("THÈME",64,top-fs*.95-14);
+  x.font=`700 ${fs}px ${F}`;x.fillStyle="#fff";L.forEach((l,n)=>x.fillText(l,64,top+n*lh));
+  x.fillStyle="#e8742a";x.fillRect(64,iy-66,110,7);
+  inf.forEach(([a,b],n)=>{const y=iy+n*56;x.font=`500 34px ${F}`;x.fillStyle="#ffc59a";x.fillText(a,64,y);let s=36;do{x.font=`600 ${s}px ${F}`;s-=2}while(x.measureText(b).width>W-290&&s>22);x.fillStyle="#fff";x.fillText(b,226,y)});
+  x.font=`500 26px ${F}`;x.fillStyle="rgba(255,255,255,.8)";x.fillText(APPURL.replace(/^https?:\/\//,"").replace(/\/$/,""),64,fy+16);
+  const b=await new Promise(r=>cv.toBlob(r,"image/jpeg",.9));return b&&new File([b],"mrje-"+i.kind+"-"+i.d+".jpg",{type:"image/jpeg"})}
+const AMIME={mp3:"audio/mpeg",m4a:"audio/mp4",mp4:"audio/mp4",aac:"audio/aac",ogg:"audio/ogg",oga:"audio/ogg",opus:"audio/ogg",webm:"audio/webm",wav:"audio/wav"};
+async function shAudio(i,prog){
+  const r=await fetch(i.audio);if(!r.ok)throw 0;const tot=+r.headers.get("content-length")||0;let b;
+  if(r.body&&r.body.getReader&&tot){const rd=r.body.getReader(),p=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;p.push(value);n+=value.length;prog(Math.min(99,Math.round(n/tot*100)))}b=new Blob(p)}else b=await r.blob();
+  let ext=(i.audio.split("?")[0].split(".").pop()||"mp3").toLowerCase();if(!AMIME[ext])ext="mp3";
+  const name=["MRJE",i.t,i.or,fmt(i.d,{day:"numeric",month:"long",year:"numeric"})].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ");
+  return new File([b],name+"."+ext,{type:AMIME[ext]})}
+/* Choix : message écrit complet, audio, affiche avec le lien */
+function sharePanel(kind,d,goAudio){
+  let i=shInfo(kind,d);const old=$("#shSheet");if(old)old.remove();
+  const el=document.createElement("div");el.id="shSheet";const q=s=>el.querySelector(s);
+  const send=async o=>{try{await navigator.share(o);return true}catch(e){return !!(e&&e.name==="AbortError")}};
+  const wa=t=>window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank","noopener");
+  el.innerHTML=`<div class="shin" role="dialog" aria-label="Partager"><b>Partager</b><small>${esc(i.t)}</small>
+    <button class="sho" data-o="txt"><i>📝</i><span><b>Le message écrit, en entier</b><small>Avec le thème, ${i.or?"l'orateur, ":""}la date et tout le texte</small></span></button>
+    <button class="sho" data-o="aud"${i.audio?"":" hidden"}><i>🎧</i><span><b>L'audio de l'émission</b><small>Le fichier à écouter, directement dans WhatsApp</small></span></button>
+    <button class="sho" data-o="aff"><i>🖼️</i><span><b>L'affiche avec le lien</b><small>Pour un statut, Facebook ou un groupe</small></span></button>
+    <button class="shrow cp">📋 Copier le message écrit</button><button class="shrow x">Fermer</button></div>`;
+  document.body.appendChild(el);el.onclick=e=>{if(e.target===el)el.remove()};q(".x").onclick=()=>el.remove();
+  q(".cp").onclick=()=>{el.remove();copyText(i.text())};
+  q('[data-o=txt]').onclick=async()=>{const t=i.text();if(!(navigator.share&&await send({text:t})))wa(t)};
+  const card=shCard(i).catch(()=>null);
+  q('[data-o=aff]').onclick=async()=>{const t=shHead(i)+(i.v?`\n\n« ${i.v} »`:"")+(kind==="msg"?"\n\nÀ lire et à écouter dans l'application :\n👉 ":"\n\nÀ retrouver dans l'application :\n👉 ")+APPURL+i.h,f=await card;
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})&&await send({files:[f],text:t}))return;
+    if(!(navigator.share&&await send({text:t})))shareSheet(i.t,t,APPURL+i.h)};
+  const A=q('[data-o=aud]'),lab=(a,b)=>{A.querySelector("b").textContent=a;A.querySelector("small").textContent=b};
+  const prep=async()=>{A.disabled=true;lab("Préparation de l'audio…","Gardez cette page ouverte");
+    try{const f=await shAudio(i,p=>lab("Préparation de l'audio… "+p+" %","Gardez cette page ouverte"));A.disabled=false;A.classList.add("rdy");
+      const dl=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);lab("Audio enregistré dans le téléphone","Dans WhatsApp, touchez le trombone 📎 pour l'envoyer")};
+      if(navigator.canShare&&navigator.canShare({files:[f]})){lab("Audio prêt : touchez pour l'envoyer","Choisissez ensuite WhatsApp");A.onclick=async()=>{if(!await send({files:[f],title:i.t}))dl()}}
+      else{lab("Audio prêt : touchez pour l'enregistrer","Vous pourrez ensuite l'envoyer sur WhatsApp");A.onclick=dl}}
+    catch(e){A.disabled=false;lab("L'audio n'a pas pu être préparé","Vérifiez la connexion, puis touchez pour réessayer");A.onclick=prep}};
+  A.onclick=prep;if(goAudio&&i.audio)prep();
+  if(!i.audio&&kind==="msg"&&location.protocol.startsWith("http"))fetch("audio/"+d+".mp3",{method:"HEAD"}).then(r=>{if(r.ok){i.audio="audio/"+d+".mp3";A.hidden=false}}).catch(()=>{});
+}
 function shareSheet(t,text,url){
   let d=$("#shSheet");if(d)d.remove();d=document.createElement("div");d.id="shSheet";
   d.innerHTML=`<div class="shin"><b>Partager</b><small>${esc(t||"")}</small>
     <a class="shrow wa" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">WhatsApp</a>
     <a class="shrow fb" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}" target="_blank" rel="noopener">Facebook</a>
-    <button class="shrow cp">📋 Copier le texte (pour TikTok, Messenger…)</button><button class="shrow x">Fermer</button></div>`;
+    <button class="shrow cp">📋 Copier le texte (pour TikTok, YouTube, Messenger…)</button><button class="shrow x">Fermer</button></div>`;
   document.body.appendChild(d);d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector(".x").onclick=()=>d.remove();
   d.querySelector(".cp").onclick=async()=>{try{await navigator.clipboard.writeText(text);toast("Texte copié")}catch(e){prompt("Copiez le texte :",text)}d.remove()};
 }
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-sh]");if(!b)return;e.preventDefault();e.stopPropagation();
   const k=b.dataset.sh,id=b.dataset.id;
   try{
-    if(k==="msg"){const ev=SCHED.find(x=>x.d===b.dataset.d),c=CONTENT[b.dataset.d]||{};
-      shareIt({t:ev.t,x:`📖 MRJE · Pause Bible\n*${ev.t}*\n${fmt(ev.d,{weekday:"long",day:"numeric",month:"long"})}${c.v?`\n\n« ${c.v} » (${c.r})`:""}\n\nLisez le message complet dans l'application :`,h:"#message/"+ev.d,f:c.photo?[[new URL(c.photo,APPURL).href,"pause-bible.jpg"]]:null});return}
+    if(k==="msg"||k==="pri"||k==="jgt"||k==="jse"){sharePanel(k,b.dataset.d,!!b.dataset.au);return}
     if(k==="mem"){const a=(REMOTE.memorial||[]).find(x=>String(x.id)===id);if(!a)return;
       shareIt({t:a.titre,x:`📷 MRJE · ${a.type||"Mémorial"}\n*${a.titre}*\n${fmt(a.date,{day:"numeric",month:"long",year:"numeric"})}${a.lieu?" · "+a.lieu:""}${a.texte?"\n\n"+a.texte:""}`,h:"#memorial",f:(a.photos||[]).slice(0,4).map((u,i)=>[u,"mrje-"+(i+1)+".jpg"])});return}
     if(k==="ann"){const a=(REMOTE.annonces||[]).find(x=>String(x.id)===id);if(!a)return;
@@ -1396,13 +1535,13 @@ function admVTexte(){
   $("#admBody").innerHTML=`<div class="chips"><button class="chip on" type="button">📜 Texte qui monte</button><button class="chip" type="button" id="vtImg">🖼️ Image fixe</button></div>
   <p class="note">L'appli fait monter le texte pendant que vous parlez. Tout se passe dans votre téléphone.</p>
   <form class="admf" id="fVT">
-    <label>Audio<select id="vtE"><option value="pb">Pause Bible (audio publié)</option><option value="pri">Prière du lundi (audio publié)</option><option value="jgt">Jésus guérit toujours (audio publié)</option><option value="file">Un fichier audio du téléphone</option></select></label>
+    <label>Audio<select id="vtE">${Object.keys(EMN).filter(canEm).map(k=>`<option value="${k}">${EMN[k]} (audio publié)</option>`).join("")}<option value="file">Un fichier audio du téléphone</option></select></label>
     <label>Date de l'émission<input type="date" id="vtD" value="${p.d}"></label>
     <label id="vtFl" hidden>Fichier audio<input type="file" id="vtF" accept="audio/*"></label>
     <label>Titre<input id="vtT" maxlength="90"></label>
     <label>Petite ligne au-dessus<input id="vtK" maxlength="60"></label>
     <label>Ligne sous le titre<input id="vtS" maxlength="70"></label>
-    <label>Orateur<input id="vtO" maxlength="50" value="Thomas Bocovossi"></label>
+    <label>Orateur<input id="vtO" maxlength="50" value="${esc(defOr())}"></label>
     <details><summary>Mon mot d'accueil et ma conclusion</summary>
       <p class="note">Écrivez-les une fois : ils s'ajoutent à chaque vidéo. {orateur}, {thème} et {texte} se remplissent tout seuls.</p>
       <label>Accueil<textarea id="vtA" rows="8"></textarea></label><label>Avant la prière<textarea id="vtZ" rows="2"></textarea></label>
@@ -1411,16 +1550,17 @@ function admVTexte(){
     <p class="note">Ce texte doit être ce que vous dites vraiment : ajoutez vos phrases en plus, enlevez ce que vous n'avez pas lu. Les paroles entre deux * s'affichent en doré.</p>
     <button class="btnp" type="submit">1. Caler le texte sur la voix</button></form>
   <div id="vtRes"></div>`;
-  S("#vtE").value=p.em;S("#vtA").value=vtGet("mrje_vt_acc",VT_ACC);S("#vtZ").value=vtGet("mrje_vt_fin",VT_FIN);
+  S("#vtE").value=canEm(p.em)?p.em:(Object.keys(EMN).find(canEm)||"file");S("#vtA").value=vtGet("mrje_vt_acc",VT_ACC);S("#vtZ").value=vtGet("mrje_vt_fin",VT_FIN);
   S("#vtImg").onclick=()=>{if(vtStop)vtStop();admVMaker()};
   const em=()=>S("#vtE").value,key=()=>em()+"_"+S("#vtD").value;
   const build=()=>{const d=S("#vtD").value,e=em(),fill=t=>t.replace(/\{orateur\}/g,S("#vtO").value).replace(/\{th[eè]me\}/g,S("#vtT").value).replace(/\{texte\}/g,ref||"");let ref="",v="",b=[],pr="";
-    if(e==="pb"||e==="file"){const c=CONTENT[d];if(c){ref=c.r||"";v=c.v||"";b=(c.b||[]).filter(l=>l[0]!=="#");pr=c.p||""}}
-    else{const o=(e==="pri"?PRI:JGT)[d];if(o){ref=o.ref||"";v=o.v||"";b=[o.o||o.m||"",...(o.s||o.p||[])]}}
+    if(e==="pb"||e==="file"){const c=canEm("pb")||d<=todayISO?CONTENT[d]:null;if(c){ref=c.r||"";v=c.v||"";b=(c.b||[]).filter(l=>l[0]!=="#");pr=c.p||""}}
+    else{const o=e==="jse"?jseGet(d):(e==="pri"?PRI:JGT)[d];if(o){ref=o.ref||"";v=o.v||"";b=[o.o||o.m||"",...(o.s||o.p||[])]}}
     return[e==="pb"||e==="file"?fill(S("#vtA").value):"",v?"*"+v+"*":"",...b,pr?S("#vtZ").value:"",pr].map(t=>String(t).trim()).filter(Boolean).join("\n\n")};
   const fill=()=>{const d=S("#vtD").value,e=em();S("#vtFl").hidden=e!=="file";let t="",r="";
-    if(e==="pb"||e==="file"){const q=SCHED.find(x=>x.d===d),c=CONTENT[d];const m=(REMOTE.messages||[]).find(x=>x.date===d);t=(m&&m.titre)||(q&&q.t)||"";r=(c&&c.r)||(q&&q.ref)||""}else{const o=(e==="pri"?PRI:JGT)[d];if(o){t=o.t;r=o.ref||""}}
-    S("#vtT").value=t;S("#vtK").value=({pri:"Prière et intercession",jgt:"Jésus guérit toujours"}[e]||"Pause Bible")+(d?" · "+fmt(d,{day:"numeric",month:"long",year:"numeric"}):"");
+    if(e==="jse"){const q=(REMOTE.audios_em||[]).find(x=>x.emission==="jse"&&x.date===d);S("#vtO").value=(q&&q.orateur&&q.orateur!=="MRJE")?q.orateur:JSE_RESP;S("#vtO").dataset.j="1"}else if(S("#vtO").dataset.j){S("#vtO").value=defOr();delete S("#vtO").dataset.j}
+    if(e==="pb"||e==="file"){const vu=canEm("pb")||d<=todayISO,q=vu&&SCHED.find(x=>x.d===d),c=vu&&CONTENT[d];const m=vu&&(REMOTE.messages||[]).find(x=>x.date===d);t=(m&&m.titre)||(q&&q.t)||"";r=(c&&c.r)||(q&&q.ref)||""}else{const o=e==="jse"?jseGet(d):(e==="pri"?PRI:JGT)[d];if(o){t=o.t;r=o.ref||""}}
+    S("#vtT").value=t;S("#vtK").value=({pri:"Prière et intercession",jgt:"Jésus guérit toujours",jse:"Les jours du Saint-Esprit"}[e]||"Pause Bible")+(d?" · "+fmt(d,{day:"numeric",month:"long",year:"numeric"}):"");
     S("#vtS").value=[r,S("#vtO").value].filter(Boolean).join(" · ");S("#vtX").value=vtGet("mrje_vt_"+key(),null)||build();if(vtStop)vtStop();S("#vtRes").innerHTML=""};
   S("#vtE").onchange=fill;S("#vtD").onchange=fill;S("#vtX").onchange=()=>vtSet("mrje_vt_"+key(),S("#vtX").value);
   S("#vtA").onchange=()=>vtSet("mrje_vt_acc",S("#vtA").value);S("#vtZ").onchange=()=>vtSet("mrje_vt_fin",S("#vtZ").value);
@@ -1446,7 +1586,7 @@ function admVTexte(){
       <h3>3. Créer</h3>
       <label>Vidéo<select id="vtM"><option value="all">Complète – TikTok, Facebook, YouTube</option><option value="ext">Extrait pour les statuts (moins de 90 secondes)</option></select></label>
       <div id="vtEx" class="admf" hidden><label>L'extrait commence à<select id="vtB"></select></label><label>et finit après<select id="vtN"></select></label></div>
-      <label>Format<select id="vtG"><option value="v">Vertical 9:16 – TikTok, Reels, Statut</option><option value="c">Carré 1:1 – publication Facebook</option></select></label>
+      <label>Format<select id="vtG"><option value="v">Vertical 9:16 – TikTok, YouTube, Reels, Statut</option><option value="c">Carré 1:1 – publication Facebook</option></select></label>
       <button class="btnp" type="button" id="vtGo">🎞️ Créer la vidéo</button></div><div id="vtOut"></div>`;
     const cv=S("#vtC"),au=S("#vtP");au.src=src;let sc,raf=0,live=true,job=null;
     const meta=()=>({kick:S("#vtK").value,title:S("#vtT").value,sub:S("#vtS").value,logo,vert:S("#vtG").value==="v"});
@@ -1478,15 +1618,15 @@ function admVTexte(){
       const ext=bl.type.includes("mp4")?"mp4":"webm",name="MRJE-"+(S("#vtT").value||"video").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/gi,"-").slice(0,40)+(card?"-extrait":"")+"."+ext;
       const file=new File([bl],name,{type:bl.type}),url=URL.createObjectURL(bl),big=bl.size>49*1048576;
       out.innerHTML=`<div class="okbox">✅ Vidéo prête (${(bl.size/1048576).toFixed(1)} Mo, format ${ext.toUpperCase()}).</div><video src="${url}" controls playsinline class="vmvid"></video>
-        ${big?`<p class="note">Elle est trop lourde pour le bouton de partage : enregistrez-la, puis ouvrez TikTok ou Facebook et choisissez-la.</p>`:`<button class="btnp" type="button" id="vtSh">📤 Partager sur TikTok, Facebook, WhatsApp…</button>`}<a class="chip" href="${url}" download="${name}">⬇️ Enregistrer dans le téléphone</a>`;
-      const sh=S("#vtSh");if(sh)sh.onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:S("#vtT").value,text:S("#vtT").value+" · MRJE\n"+APPURL});else toast("Enregistrez la vidéo, puis publiez-la depuis TikTok ou Facebook.")}catch(x){}};
+        ${big?`<p class="note">Elle est trop lourde pour le bouton de partage : enregistrez-la, puis ouvrez TikTok, YouTube ou Facebook et choisissez-la.</p>`:`<button class="btnp" type="button" id="vtSh">📤 Partager sur TikTok, YouTube, Facebook, WhatsApp…</button>`}<a class="chip" href="${url}" download="${name}">⬇️ Enregistrer dans le téléphone</a>`;
+      const sh=S("#vtSh");if(sh)sh.onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:S("#vtT").value,text:S("#vtT").value+" · MRJE\n"+APPURL});else toast("Enregistrez la vidéo, puis publiez-la depuis TikTok, YouTube ou Facebook.")}catch(x){}};
       out.scrollIntoView({behavior:"smooth"})}}}
 /* ================= Audio → vidéo (TikTok, Facebook, Statut) ================= */
 let vmOut=null;
 function admVMaker(){
   const d0=todayStr();
   $("#admBody").innerHTML=`<div class="chips"><button class="chip" type="button" id="vmTx">📜 Texte qui monte</button><button class="chip on" type="button">🖼️ Image fixe</button></div>
-  <p class="note">Transformez un audio (Pause Bible, prière, témoignage…) en vidéo avec une image fixe, pour TikTok, Facebook ou le statut WhatsApp.</p>
+  <p class="note">Transformez un audio (Pause Bible, prière, témoignage…) en vidéo avec une image fixe, pour TikTok, YouTube, Facebook ou le statut WhatsApp.</p>
   <form class="admf" id="fVM">
     <label>Audio<select id="vmSrc"><option value="msg">L'audio d'un message Pause Bible</option><option value="file">Un fichier audio du téléphone</option></select></label>
     <label id="vmDl">Date du message<input type="date" id="vmD" value="${d0}"></label>
@@ -1496,13 +1636,14 @@ function admVMaker(){
     <label>Titre affiché<input id="vmT" maxlength="90"></label>
     <label>Petite ligne au-dessus<input id="vmK" maxlength="60" value="MRJE · Pause Bible"></label>
     <label>Verset ou phrase (facultatif)<textarea id="vmV" rows="3" maxlength="260"></textarea></label>
-    <label>Format<select id="vmFmt"><option value="v">Vertical 9:16 – TikTok, Reels, Statut</option><option value="c">Carré 1:1 – publication Facebook</option></select></label>
+    <label>Format<select id="vmFmt"><option value="v">Vertical 9:16 – TikTok, YouTube, Reels, Statut</option><option value="c">Carré 1:1 – publication Facebook</option></select></label>
     <canvas id="vmCan" class="vmcan"></canvas>
     <button class="btnp" type="submit" id="vmGo">🎞️ Créer la vidéo</button></form>
   <div id="vmRes"></div>
   <p class="note">La vidéo se fabrique pendant que l'audio est lu : un audio de 8 minutes prend environ 8 minutes. Gardez l'écran allumé et l'appli ouverte pendant ce temps.</p>`;
   const S=id=>$(id);S("#vmTx").onclick=admVTexte;
-  const fillMsg=()=>{const d=S("#vmD").value,e=SCHED.find(x=>x.d===d),c=CONTENT[d];
+  if(!canEm("pb"))S("#vmD").max=todayISO;
+  const fillMsg=()=>{if(!canEm("pb")&&S("#vmD").value>todayISO)S("#vmD").value=todayISO;const d=S("#vmD").value,e=SCHED.find(x=>x.d===d),c=CONTENT[d];
     if(e){S("#vmT").value=e.t;S("#vmK").value="MRJE · Pause Bible · "+fmt(d,{day:"numeric",month:"long"});S("#vmV").value=c&&c.v?("« "+c.v.split(/(?<=[.;!?])\s/)[0].slice(0,200)+" » "+(c.r||"")):""}preview()};
   S("#vmSrc").onchange=()=>{const m=S("#vmSrc").value==="msg";S("#vmDl").hidden=!m;S("#vmFl").hidden=m;if(m)fillMsg()};
   S("#vmImgSrc").onchange=()=>{S("#vmIl").hidden=S("#vmImgSrc").value!=="file";preview()};
@@ -1566,9 +1707,9 @@ function admVMaker(){
       vmOut=new File([blob],name,{type});const url=URL.createObjectURL(blob);
       res.innerHTML=`<div class="okbox">✅ Vidéo prête (${(blob.size/1048576).toFixed(1)} Mo, format ${ext.toUpperCase()}).</div>
         <video src="${url}" controls playsinline class="vmvid"></video>
-        <button class="btnp" id="vmShare">📤 Envoyer sur TikTok, Facebook, WhatsApp…</button>
+        <button class="btnp" id="vmShare">📤 Envoyer sur TikTok, YouTube, Facebook, WhatsApp…</button>
         <a class="chip" href="${url}" download="${name}">⬇️ Enregistrer dans le téléphone</a>`;
-      S("#vmShare").onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[vmOut]}))await navigator.share({files:[vmOut],title:S("#vmT").value,text:S("#vmT").value+" · MRJE"});else toast("Enregistrez la vidéo, puis publiez-la depuis TikTok ou Facebook.")}catch(e){}}};
+      S("#vmShare").onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[vmOut]}))await navigator.share({files:[vmOut],title:S("#vmT").value,text:S("#vmT").value+" · MRJE"});else toast("Enregistrez la vidéo, puis publiez-la depuis TikTok, YouTube ou Facebook.")}catch(e){}}};
     au.onended=()=>{if(stop)return;stop=true;cancelAnimationFrame(raf);setTimeout(()=>{try{rec.stop()}catch(e){}},300)};
     try{await ac.resume();rec.start(1000);loop();await au.play()}catch(e){stop=true;msg("Lecture impossible : "+e.message);S("#vmGo").disabled=false}
   };
@@ -1582,6 +1723,98 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
     setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast("Audio enregistré dans vos téléchargements")}
   catch(err){window.open(u,"_blank")}
   b.textContent=old;b.disabled=false},true);
+/* ================= Les jours du Saint-Esprit ================= */
+const JSE_RESP="Frère Nestor";
+function jseGet(d){let o=null;try{o=(REMOTE.jse_fiches||[]).find(x=>x.date===d)}catch(e){}return o&&o.data?Object.assign({},JSE[d]||{},o.data):JSE[d]}
+function jseDates(){const s=new Set(Object.keys(JSE));try{(REMOTE.jse_fiches||[]).forEach(x=>s.add(x.date))}catch(e){}return [...s].sort()}
+function jseToday(){return jseDates().includes(todayISO)?jseGet(todayISO):null}
+function jseText(d){const s=jseGet(d),inf=shInfo("jse",d);return `${shHead(inf)}\n🕚 En direct sur WhatsApp, en jeûne et prière\n\n« ${s.v} »\n\n${s.o}\n\n*Sujets de prière :*\n${(s.s||[]).map((x,i)=>(i+1)+". "+x).join("\n")}\n\n✍️ *Mon engagement :* ${s.dec||""}${shFoot(inf)}`}
+function jseCard(d,open){const s=jseGet(d);let au=null;try{au=(REMOTE.audios_em||[]).find(a=>a.emission==="jse"&&a.date===d)}catch(e){}
+  const aud=au?`<div class="player sessau"><b>🎧 Écouter la prière</b>${au.orateur?`<small> · ${esc(au.orateur)}</small>`:""}<audio controls preload="none" src="${esc(au.url)}"></audio><button class="chip" data-dla="${esc(au.url)}" data-n="MRJE-Jours-du-Saint-Esprit-${d}">⬇️ Télécharger l'audio</button><button class="chip" data-sh="jse" data-d="${d}" data-au="1">📤 Partager l'audio</button></div>`:"";
+  return `<details class="sess"${open?" open":""}><summary><span class="sd">Jour ${s.j}/3 · ${esc(fmt(d,{weekday:"long",day:"numeric",month:"long"}))}${au?" · 🎧":""}</span><b>${esc(s.t)}</b></summary>${aud}
+    <div class="verse">« ${esc(s.v)} » <b>${esc(s.ref)}</b></div>${String(s.o||"").split(/\n\n+/).map(p=>`<p>${esc(p)}</p>`).join("")}
+    <h4>Sujets de prière</h4><ol>${(s.s||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>${s.dec?`<p class="jdec">✍️ <b>Mon engagement :</b> ${esc(s.dec)}</p>`:""}
+    <button class="wa-btn" data-sh="jse" data-d="${d}">📤 Partager</button> <button class="chip" data-jse="${d}">📋 Copier le texte</button></details>`}
+function renderJSE(){
+  const el=$("#saint-esprit");if(!el)return;
+  const adm=canEm("jse"),ds=jseDates(),soon=new Date(localNow().getTime()+6*864e5).toISOString().slice(0,10);
+  const months=[...new Set(ds.map(d=>d.slice(0,7)))];
+  const nextM=months.find(m=>ds.filter(d=>d.startsWith(m)).pop()>=todayISO);
+  const curDs=nextM?ds.filter(d=>d.startsWith(nextM)):[];
+  const showCur=curDs.length&&(adm||curDs[0]<=soon);
+  const past=months.filter(m=>m!==nextM&&(adm||ds.filter(d=>d.startsWith(m))[0]<=todayISO));
+  el.innerHTML=`<button class="back" data-back="emissions">← Émissions</button><h2>Les jours du Saint-Esprit</h2>
+  <p class="lead">Trois jours de jeûne et de prière pour le réveil, la 3e semaine de chaque mois : <b>lundi, mardi et mercredi à 23h</b>, en direct sur WhatsApp.</p>
+  <div class="jsehead"><span>🔥</span><div><b>Programme de réveil</b><small>Responsable : ${JSE_RESP}${curDs.length?` · Prochain rendez-vous : ${esc(fmt(curDs[0],{day:"numeric",month:"long"}))} au ${esc(fmt(curDs[curDs.length-1],{day:"numeric",month:"long"}))}`:""}</small></div></div>
+  <details class="sess jfast"><summary><span class="sd">Bien vivre ces trois jours</span><b>Conseils pour le jeûne</b></summary>
+    <ul><li>Chacun choisit son jeûne selon ses forces : jusqu'à 12h, 15h ou 18h, ou un jeûne partiel (sans viande, sans sucreries…).</li>
+    <li>Buvez de l'eau. Les personnes malades, les femmes enceintes ou qui allaitent et les personnes âgées demandent conseil et adaptent le jeûne.</li>
+    <li>Le jeûne n'est pas une grève de la faim : remplacez les repas par la prière et la lecture de la Bible.</li>
+    <li>Réduisez le téléphone, la télévision et les réseaux sociaux pendant ces trois jours.</li>
+    <li>Rompez le jeûne doucement, avec un repas léger.</li>
+    <li>Pensez aux pauvres : ce que vous économisez peut bénir quelqu'un (Ésaïe 58.6-7).</li></ul></details>
+  ${showCur?`<div class="k sess-k">${curDs[0]>todayISO?"Prochain rendez-vous":"En ce moment"} · ${esc(jseGet(curDs[0]).m)}</div>${curDs.map(d=>jseCard(d,d===todayISO||(curDs[0]>todayISO&&d===curDs[0]))).join("")}`
+    :`<div class="empty"><b>Prochain rendez-vous${curDs.length?" : "+esc(fmt(curDs[0],{weekday:"long",day:"numeric",month:"long"})):""}</b>Les fiches de prière seront disponibles quelques jours avant.</div>`}
+  ${past.length?`<div class="k sess-k">${adm?"Toute l'année 2027 (vue administrateur)":"Rendez-vous précédents"}</div>${past.slice().reverse().map(m=>{const md=ds.filter(d=>d.startsWith(m));return `<h4 class="jsem">${esc(MOIS[+m.slice(5)-1])} · ${esc(jseGet(md[0]).m)}</h4>${md.map(d=>jseCard(d,false)).join("")}`}).join("")}`:""}`;
+  bindBack(el);
+}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-jse]");if(!b)return;e.preventDefault();copyText(jseText(b.dataset.jse))});
+
+/* ----- Admin : fiches de la prière du lundi et de Jésus guérit toujours ----- */
+const fiD={};
+function admFiche(k){
+  const P=k==="pri",O=P?PRI:JGT,L=P?"s":"p",X=P?"o":"m",ds=Object.keys(O).sort();if(!ds.includes(fiD[k]))fiD[k]=ds.find(d=>d>=todayISO)||ds[0];
+  const D=fiD[k],s=O[D]||{},ov=(REMOTE.fiches_em||[]).some(x=>x.emission===k&&x.date===D);
+  $("#admBody").innerHTML=`<p class="note">Choisissez une date, modifiez la fiche, puis enregistrez. La fiche modifiée remplace celle qui était prévue.</p>
+  <form class="admf" id="fFi">
+    <label>Date<select id="fD">${ds.map(d=>`<option value="${d}"${d===D?" selected":""}>${esc(fmt(d,{weekday:"short",day:"numeric",month:"short"}))} · ${esc(O[d].t)}</option>`).join("")}</select></label>
+    ${ov?`<p class="note">✏️ Cette fiche a déjà été modifiée.</p>`:""}
+    <label>Thème<input id="fT" required value="${esc(s.t||"")}"></label>
+    <label>Texte biblique (référence)<input id="fR" value="${esc(s.ref||"")}"></label>
+    ${P?`<label>Verset<textarea id="fV" rows="3">${esc(s.v||"")}</textarea></label>`:""}
+    <label>Méditation<textarea id="fO" rows="9">${esc(s[X]||"")}</textarea></label>
+    <label>Sujets de prière (un par ligne)<textarea id="fS" rows="7">${esc((s[L]||[]).join("\n"))}</textarea></label>
+    <button class="btnp" type="submit">Enregistrer la fiche</button>
+    ${ov?`<button class="chip" type="button" id="fX">Revenir à la fiche prévue</button>`:""}</form>
+  <p class="note">Pour l'audio, utilisez l'onglet 🎧 Audio.</p>`;
+  $("#fD").onchange=()=>{fiD[k]=$("#fD").value;admFiche(k)};
+  $("#fFi").onsubmit=async ev=>{ev.preventDefault();
+    const data={t:$("#fT").value.trim(),ref:$("#fR").value.trim(),[X]:$("#fO").value.trim(),[L]:$("#fS").value.split("\n").map(x=>x.trim()).filter(Boolean)};if(P)data.v=$("#fV").value.trim();
+    msg("Enregistrement…");
+    try{await sb("/rest/v1/fiches_em?on_conflict=emission,date",{method:"POST",auth:true,headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:{emission:k,date:D,data}});
+      toast("Fiche enregistrée");await loadRemote();admFiche(k);msg("Fiche enregistrée.")}catch(e){msg(e.message)}};
+  if($("#fX"))$("#fX").onclick=async()=>{if(!confirm("Revenir à la fiche prévue au départ ?"))return;
+    try{await sb("/rest/v1/fiches_em?emission=eq."+k+"&date=eq."+D,{method:"DELETE",auth:true});toast("Fiche d'origine remise");await loadRemote();admFiche(k)}catch(e){msg(e.message)}};
+}
+/* ----- Admin : fiches des Jours du Saint-Esprit ----- */
+let jseAdmD=null;
+function admJSE(){
+  const ds=jseDates();if(!jseAdmD||!ds.includes(jseAdmD))jseAdmD=ds.find(d=>d>=todayISO)||ds[0];
+  const s=jseGet(jseAdmD),ov=(REMOTE.jse_fiches||[]).find(x=>x.date===jseAdmD);
+  $("#admBody").innerHTML=`<p class="note">🔥 Émission confiée à <b>${JSE_RESP}</b>. Choisissez un jour, modifiez la fiche, puis enregistrez. La fiche modifiée remplace celle qui était prévue.</p>
+  <form class="admf" id="fJSE">
+    <label>Jour<select id="jD">${ds.map(d=>{const x=jseGet(d);return `<option value="${d}"${d===jseAdmD?" selected":""}>${esc(fmt(d,{weekday:"short",day:"numeric",month:"short"}))} · Jour ${x.j}/3 · ${esc(x.t)}</option>`}).join("")}</select></label>
+    ${ov?`<p class="note">✏️ Cette fiche a déjà été modifiée.</p>`:""}
+    <label>Thème du mois<input id="jM" value="${esc(s.m||"")}"></label>
+    <label>Titre du jour<input id="jT" value="${esc(s.t||"")}"></label>
+    <label>Texte biblique (référence)<input id="jR" value="${esc(s.ref||"")}"></label>
+    <label>Verset<textarea id="jV" rows="3">${esc(s.v||"")}</textarea></label>
+    <label>Méditation<textarea id="jO" rows="9" placeholder="Laissez une ligne vide entre les paragraphes.">${esc(s.o||"")}</textarea></label>
+    <label>Sujets de prière (un par ligne)<textarea id="jS" rows="7">${esc((s.s||[]).join("\n"))}</textarea></label>
+    <label>Engagement<textarea id="jC" rows="2">${esc(s.dec||"")}</textarea></label>
+    <button class="btnp" type="submit">Enregistrer la fiche</button>
+    ${ov?`<button class="chip" type="button" id="jReset">Revenir à la fiche prévue</button>`:""}
+  </form>
+  <p class="note">Pour l'audio de la prière, utilisez l'onglet 🎧 Audio et choisissez « Les jours du Saint-Esprit ».</p>`;
+  $("#jD").onchange=()=>{jseAdmD=$("#jD").value;admJSE()};
+  $("#fJSE").onsubmit=async ev=>{ev.preventDefault();
+    const data={m:$("#jM").value.trim(),j:s.j,t:$("#jT").value.trim(),ref:$("#jR").value.trim(),v:$("#jV").value.trim(),o:$("#jO").value.trim(),s:$("#jS").value.split("\n").map(x=>x.trim()).filter(Boolean),dec:$("#jC").value.trim()};
+    msg("Enregistrement…");
+    try{await sb("/rest/v1/jse_fiches?on_conflict=date",{method:"POST",auth:true,headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:{date:jseAdmD,data}});
+      toast("Fiche enregistrée");await loadRemote();admJSE();msg("Fiche enregistrée. Elle s'affiche dans « Les jours du Saint-Esprit ».")}catch(e){msg(e.message)}};
+  if($("#jReset"))$("#jReset").onclick=async()=>{if(!confirm("Revenir à la fiche prévue au départ ?"))return;
+    try{await sb("/rest/v1/jse_fiches?date=eq."+jseAdmD,{method:"DELETE",auth:true});toast("Fiche d'origine remise");await loadRemote();admJSE()}catch(e){msg(e.message)}};
+}
 /* Accès caché : appui long (2 s) sur le logo de l'en-tête, ou adresse …/#admin */
 (()=>{const lg=document.querySelector("header.hero img");if(!lg)return;let t;
   const s=()=>{t=setTimeout(()=>{location.hash="admin"},2000)},c=()=>clearTimeout(t);
@@ -2320,6 +2553,7 @@ const PRI={
 ]
 }
 };
+const JSE={"2027-01-18": {"m": "La promesse du Père", "j": 1, "t": "Attendre ce que le Père a promis", "ref": "Actes 1.4-5", "v": "Comme il se trouvait avec eux, il leur recommanda de ne pas s'éloigner de Jérusalem, mais d'attendre ce que le Père avait promis, ce que je vous ai annoncé, leur dit-il ; car Jean a baptisé d'eau, mais vous, dans peu de jours, vous serez baptisés du Saint-Esprit.", "o": "Jésus vient de ressusciter. Les disciples ont vu la croix, le tombeau vide, les apparitions. Ils pourraient courir annoncer tout cela. Et pourtant la première consigne est surprenante : « Attendez. » Ne partez pas avec vos seules forces, ni avec vos seuls souvenirs. Attendez la promesse.\n\nNous vivons dans un monde pressé, où celui qui attend passe pour un faible. Mais dans le royaume de Dieu, l'attente n'est pas du temps perdu : c'est le moment où l'on reçoit. Ces trois jours de jeûne sont notre « chambre haute ». Nous mettons de côté la nourriture, le bruit, les distractions, pour dire au Père : nous ne voulons pas avancer cette année sans ce que tu as promis.", "s": ["Remercier le Père pour la promesse du Saint-Esprit, encore valable pour nous aujourd'hui (Actes 2.39).", "Demander pardon pour les fois où nous avons voulu servir Dieu avec nos seules forces.", "Demander la grâce d'attendre dans la prière sans nous décourager pendant ces trois jours.", "Prier pour que chaque membre du MRJE soit rempli du Saint-Esprit en cette année 2027.", "Prier pour les antennes de Parakou et de Kaboli : qu'elles deviennent des lieux de réveil.", "Prier pour ceux qui jeûnent avec nous : force, persévérance et santé."], "dec": "Cette semaine, je fixe un moment chaque jour où j'attends le Seigneur en silence, sans téléphone."}, "2027-01-19": {"m": "La promesse du Père", "j": 2, "t": "Une puissance pour témoigner", "ref": "Actes 1.8", "v": "Mais vous recevrez une puissance, le Saint-Esprit survenant sur vous, et vous serez mes témoins à Jérusalem, dans toute la Judée, dans la Samarie, et jusqu'aux extrémités de la terre.", "o": "Le Saint-Esprit n'est pas d'abord une émotion forte pendant la prière. Jésus parle d'une puissance, et il dit tout de suite à quoi elle sert : être ses témoins. Le feu de la Pentecôte n'était pas fait pour rester dans la chambre haute. Il devait sortir dans la rue.\n\nRemarque l'ordre : Jérusalem d'abord, c'est-à-dire là où l'on habite. Ta famille, ton quartier, ton lieu de travail, ton marché. Puis plus loin. Beaucoup veulent la puissance pour être admirés ; Dieu la donne pour que Jésus soit connu. Ce soir, demandons cette puissance avec le bon motif.", "s": ["Demander au Seigneur de purifier nos motivations : la puissance pour sa gloire, pas pour la nôtre.", "Demander l'audace de parler de Jésus dans notre « Jérusalem » : famille, voisins, collègues.", "Prier pour trois personnes précises de notre entourage qui ne connaissent pas encore Christ.", "Prier pour les sorties d'évangélisation du mercredi : des portes ouvertes et des cœurs touchés.", "Prier contre la peur et la honte de l'Évangile (Romains 1.16).", "Prier pour les missionnaires et évangélistes qui travaillent dans des lieux difficiles."], "dec": "Avant la fin de la semaine, je parle de Jésus à l'une des trois personnes pour qui j'ai prié."}, "2027-01-20": {"m": "La promesse du Père", "j": 3, "t": "Tous ensemble, dans un même lieu", "ref": "Actes 2.1-4", "v": "Et ils furent tous remplis du Saint-Esprit, et se mirent à parler en d'autres langues, selon que l'Esprit leur donnait de s'exprimer.", "o": "Le jour de la Pentecôte, « ils étaient tous ensemble dans le même lieu ». Avant le vent et le feu, il y a eu cette unité. Cent vingt personnes qui avaient prié ensemble pendant des jours, malgré leurs différences, leurs échecs et leurs caractères.\n\nLe réveil ne descend pas facilement sur un groupe divisé. Une rancune gardée, une jalousie entre frères, une parole blessante jamais réglée : tout cela peut fermer le ciel au-dessus de nous. Ce dernier soir, avant de demander le feu, réglons ce qui doit l'être. Puis prions ensemble, d'un même cœur, pour que tous, sans exception, soient remplis.", "s": ["Demander pardon pour les divisions, les rancunes et les jalousies entre nous.", "Bénir nommément un frère ou une sœur avec qui la relation est difficile.", "Prier pour l'unité des responsables et des membres du MRJE.", "Demander que le Saint-Esprit remplisse chacun, sans exception, jeunes et anciens.", "Prier pour les familles : que le réveil commence dans nos maisons.", "Remercier Dieu pour ces trois jours et lui confier la suite de l'année."], "dec": "Je fais aujourd'hui le premier pas vers une personne avec qui je suis en froid."}, "2027-02-15": {"m": "Connaître le Saint-Esprit", "j": 1, "t": "Il demeure avec vous", "ref": "Jean 14.16-17", "v": "Et moi, je prierai le Père, et il vous donnera un autre consolateur, afin qu'il demeure éternellement avec vous, l'Esprit de vérité, que le monde ne peut recevoir, parce qu'il ne le voit point et ne le connaît point ; mais vous, vous le connaissez, car il demeure avec vous, et il sera en vous.", "o": "Beaucoup de chrétiens parlent du Saint-Esprit comme d'une force, d'un courant, presque d'un objet. Jésus, lui, parle d'un « autre consolateur », c'est-à-dire quelqu'un comme lui. Une Personne qui marche à côté de nous, qui console, qui enseigne, qui reprend.\n\nOn peut connaître beaucoup de choses sur quelqu'un sans le connaître vraiment. Ce soir, la question n'est pas : « Que sais-tu du Saint-Esprit ? » mais : « Lui parles-tu ? L'écoutes-tu ? » Il n'est pas un visiteur du dimanche. Jésus a dit : il demeure avec vous, et il sera en vous.", "s": ["Remercier Dieu parce que le Saint-Esprit n'est pas une force lointaine, mais une Personne présente.", "Demander pardon pour l'avoir ignoré dans nos décisions de tous les jours.", "Demander une vraie communion avec lui, dans la prière et la lecture de la Parole.", "Prier pour les nouveaux convertis : qu'ils découvrent le Consolateur dès le début.", "Prier pour ceux qui traversent la solitude ou le deuil : que le Consolateur les visite.", "Prier pour que nos réunions soient conduites par lui, et non par nos habitudes."], "dec": "Chaque matin de cette semaine, je commence ma journée en parlant au Saint-Esprit avant de parler aux hommes."}, "2027-02-16": {"m": "Connaître le Saint-Esprit", "j": 2, "t": "N'attristez pas le Saint-Esprit", "ref": "Éphésiens 4.29-32", "v": "N'attristez pas le Saint-Esprit de Dieu, par lequel vous avez été scellés pour le jour de la rédemption.", "o": "On n'attriste que quelqu'un qui aime. Une pierre ne peut pas être triste. Le Saint-Esprit, lui, peut l'être. Et regarde ce que Paul place juste autour de ce verset : les paroles mauvaises, l'amertume, la colère, les cris, la calomnie.\n\nNous imaginons souvent que ce sont les grands péchés qui éloignent la présence de Dieu. Mais la Bible met ici en avant notre bouche et nos relations. Une langue qui blesse, un cœur qui garde rancune, et la flamme baisse doucement, sans bruit. Ce soir, laissons l'Esprit nous montrer ce qui l'attriste, et choisissons la bonté, la compassion et le pardon (Éphésiens 4.32).", "s": ["Demander au Saint-Esprit de nous montrer ce qui l'attriste dans notre vie.", "Demander pardon pour les paroles blessantes, les moqueries et les calomnies.", "Prier pour être délivrés de l'amertume et de la colère cachée.", "Demander la grâce de pardonner comme Dieu nous a pardonné en Christ.", "Prier pour les couples et les familles où les paroles sont devenues dures.", "Prier pour que nos groupes WhatsApp et nos réseaux sociaux honorent Dieu."], "dec": "Pendant ces trois jours, je surveille ma bouche : pas une parole qui blesse, pas une critique en l'absence de la personne."}, "2027-02-17": {"m": "Connaître le Saint-Esprit", "j": 3, "t": "N'éteignez pas l'Esprit", "ref": "1 Thessaloniciens 5.16-19", "v": "Soyez toujours joyeux. Priez sans cesse. Rendez grâces en toutes choses, car c'est à votre égard la volonté de Dieu en Jésus-Christ. N'éteignez pas l'Esprit.", "o": "Un feu ne s'éteint pas toujours parce qu'on jette de l'eau dessus. Souvent, il s'éteint parce qu'on cesse de l'alimenter. Paul relie la flamme de l'Esprit à trois habitudes simples : la joie, la prière continuelle et la reconnaissance.\n\nLe découragement, le murmure et la prière abandonnée sont comme du bois qu'on retire du feu. Rien de spectaculaire, mais au bout de quelques semaines, il ne reste que des cendres. Ce soir, ravivons la flamme : remercions Dieu pour tout, même pour ce qui nous coûte, et décidons de ne plus laisser notre feu mourir faute de bois.", "s": ["Remercier Dieu pour dix choses précises de ce mois, à haute voix.", "Demander pardon pour le murmure et le découragement.", "Demander la joie du Seigneur, qui est notre force (Néhémie 8.10).", "Prier pour ceux qui se sont refroidis dans la foi : qu'ils reviennent au premier amour.", "Prier pour que nos temps de prière deviennent une habitude et non une exception.", "Consacrer à Dieu le reste du mois de février."], "dec": "Je choisis un moment fixe de prière chaque jour, même court, et je le tiens jusqu'au prochain mois."}, "2027-03-15": {"m": "Repentance et réveil", "j": 1, "t": "Si mon peuple s'humilie", "ref": "2 Chroniques 7.13-14", "v": "si mon peuple sur qui est invoqué mon nom s'humilie, prie, et cherche ma face, et s'il se détourne de ses mauvaises voies, je l'exaucerai des cieux, je lui pardonnerai son péché, et je guérirai son pays.", "o": "Nous prions souvent pour notre pays en parlant des dirigeants, de la corruption, des difficultés. Mais quand Dieu parle à Salomon, il ne commence pas par les païens ni par les rois étrangers. Il dit : « si mon peuple ». La guérison d'un pays commence par le réveil de ceux qui portent son nom.\n\nQuatre verbes : s'humilier, prier, chercher sa face, se détourner. Pas seulement prier. Beaucoup de prières n'aboutissent pas parce qu'on veut l'exaucement sans le détournement. Ce soir, avant de prier pour le Bénin et le Togo, laissons Dieu commencer par nous.", "s": ["S'humilier devant Dieu : reconnaître nos fautes personnelles, sans accuser les autres.", "Demander pardon pour les péchés de l'Église : divisions, orgueil, recherche de l'argent.", "Prier pour le Bénin et le Togo : paix, justice, sécurité dans le nord.", "Prier pour les autorités, afin que nous menions une vie paisible (1 Timothée 2.1-2).", "Demander que Dieu guérisse les familles, les villages et les quartiers.", "Prier pour que le réveil touche la jeunesse de nos deux pays."], "dec": "Je nomme devant Dieu une « mauvaise voie » précise dont je veux me détourner, et je la quitte."}, "2027-03-16": {"m": "Repentance et réveil", "j": 2, "t": "Déchirez vos cœurs", "ref": "Joël 2.12-13", "v": "Maintenant encore, dit l'Éternel, revenez à moi de tout votre cœur, avec des jeûnes, avec des pleurs et des lamentations ! Déchirez vos cœurs et non vos vêtements, et revenez à l'Éternel, votre Dieu ; car il est compatissant et miséricordieux, lent à la colère et riche en bonté.", "o": "Autrefois, pour montrer sa douleur, on déchirait ses habits. C'était visible, impressionnant. Dieu dit : ce n'est pas le vêtement qui m'intéresse, c'est le cœur. On peut jeûner, pleurer, crier fort pendant la prière, et garder un cœur intact, jamais vraiment brisé.\n\nMais remarque la raison donnée : « car il est compatissant et miséricordieux ». On ne revient pas vers un juge sans pitié, on revient vers un Père qui attend. Ce jeûne n'est pas une punition que nous nous infligeons, c'est une porte ouverte. « Maintenant encore » : il n'est pas trop tard.", "s": ["Laisser le Saint-Esprit sonder notre cœur et nous montrer ce qui doit être brisé.", "Demander pardon pour une religion d'apparence, faite pour être vue.", "Remercier Dieu pour sa miséricorde, sa patience et sa bonté.", "Prier pour ceux qui pensent qu'il est trop tard pour revenir à Dieu.", "Prier pour les membres qui ont quitté le chemin : que Dieu les ramène.", "Demander que notre jeûne soit agréable à Dieu (Ésaïe 58.6-7)."], "dec": "Pendant ce jeûne, je fais un geste de bonté discret envers quelqu'un dans le besoin, sans le dire à personne."}, "2027-03-17": {"m": "Repentance et réveil", "j": 3, "t": "Des temps de rafraîchissement", "ref": "Actes 3.19-20", "v": "Repentez-vous donc et convertissez-vous, pour que vos péchés soient effacés, afin que des temps de rafraîchissement viennent de la part du Seigneur.", "o": "En saison sèche, quand l'harmattan souffle, tout devient poussière. Puis vient la première pluie, et en quelques jours la terre change de couleur. Pierre promet cela à ceux qui se repentent : des temps de rafraîchissement venant du Seigneur.\n\nLa repentance n'est pas la fin de la joie, elle en est le début. Le péché pardonné est effacé, comme une ardoise qu'on lave. Ce dernier soir, recevons ce pardon par la foi. Ne repartons pas avec la culpabilité de nos fautes confessées : Dieu les a effacées. Demandons maintenant la pluie, pour nous et pour toute notre génération.", "s": ["Remercier Dieu parce que nos péchés confessés sont effacés.", "Rejeter la culpabilité et l'accusation : recevoir la paix du pardon.", "Demander une pluie de l'Esprit sur nos vies desséchées.", "Prier pour un réveil dans les églises de Parakou et de Kaboli.", "Prier pour les jeunes tentés par l'alcool, la drogue, la débauche ou les jeux d'argent.", "Confier au Seigneur la fin du premier trimestre de 2027."], "dec": "J'écris sur un papier ce que Dieu m'a pardonné pendant ces trois jours, je le déchire et je le remercie."}, "2027-04-19": {"m": "L'Esprit de résurrection", "j": 1, "t": "Il rendra la vie à vos corps mortels", "ref": "Romains 8.11", "v": "Et si l'Esprit de celui qui a ressuscité Jésus d'entre les morts habite en vous, celui qui a ressuscité Christ d'entre les morts rendra aussi la vie à vos corps mortels par son Esprit qui habite en vous.", "o": "Nous venons de célébrer Pâques. Mais la résurrection n'est pas seulement un événement d'il y a deux mille ans. Paul dit que le même Esprit qui a ressuscité Jésus habite en ceux qui croient. Le même. Pas une petite part, pas une copie.\n\nCela veut dire que ce qui est mort dans ta vie n'est pas condamné à le rester : une foi éteinte, un mariage glacé, un rêve enterré, une santé fragile. Le Dieu qui a ouvert le tombeau de Jésus peut ouvrir les tombeaux de nos vies. Ce soir, prions avec la foi de Pâques.", "s": ["Remercier Dieu pour la résurrection de Jésus et la victoire sur la mort.", "Présenter à Dieu ce qui est « mort » dans nos vies et demander qu'il le ranime.", "Prier pour les malades : que l'Esprit de vie touche leurs corps.", "Prier pour les couples en crise : que l'amour renaisse.", "Prier pour ceux qui ont perdu l'espoir ou pensent à abandonner.", "Proclamer la vie et l'espérance sur nos familles."], "dec": "Je présente à Dieu, par écrit, une situation que je croyais perdue, et je la confie à l'Esprit de résurrection."}, "2027-04-20": {"m": "L'Esprit de résurrection", "j": 2, "t": "Ossements desséchés, écoutez", "ref": "Ézéchiel 37.1-5", "v": "Il me dit : Prophétise sur ces os, et dis-leur : Ossements desséchés, écoutez la parole de l'Éternel ! Ainsi parle le Seigneur, l'Éternel, à ces os : Voici, je vais faire entrer en vous un esprit, et vous vivrez.", "o": "Ézéchiel se retrouve dans une vallée pleine d'os, « très secs ». Dieu lui pose une question étrange : « Ces os pourront-ils revivre ? » Humainement, la réponse est non. Ézéchiel répond avec sagesse : « Seigneur Éternel, tu le sais. »\n\nPuis Dieu lui demande de parler à ces os. Parfois, Dieu ne nous demande pas de comprendre comment, mais de prononcer sa Parole sur ce qui semble mort. Notre génération ressemble parfois à cette vallée : beaucoup de jeunes sans espérance, sans direction, sans vie spirituelle. Ce soir, prophétisons la vie sur eux.", "s": ["Prier pour la jeunesse du Bénin et du Togo : qu'elle se lève comme une armée (Ézéchiel 37.10).", "Prononcer la Parole de Dieu sur nos situations au lieu de les commenter.", "Prier pour les étudiants et élèves sans direction ni espérance.", "Prier pour les jeunes au chômage : des portes d'emploi et de travail honnête.", "Prier pour les églises « sèches » : un souffle nouveau.", "Demander à Dieu de faire de chaque membre du MRJE un porteur de vie."], "dec": "Cette semaine, j'appelle ou je visite un jeune découragé pour lui apporter une parole d'espérance."}, "2027-04-21": {"m": "L'Esprit de résurrection", "j": 3, "t": "Recevez le Saint-Esprit", "ref": "Jean 20.19-22", "v": "Jésus leur dit de nouveau : La paix soit avec vous ! Comme le Père m'a envoyé, moi aussi je vous envoie. Après ces paroles, il souffla sur eux, et leur dit : Recevez le Saint-Esprit.", "o": "Le soir de la résurrection, les disciples sont enfermés, les portes verrouillées, par peur. Jésus entre malgré les portes. Il ne leur fait pas de reproche. Il dit : « La paix soit avec vous. » Puis il les envoie, et il souffle sur eux.\n\nCe geste rappelle la création : Dieu avait soufflé dans les narines d'Adam pour lui donner la vie (Genèse 2.7). Ici, Jésus souffle pour donner une vie nouvelle. Ce dernier soir, laissons-le entrer derrière nos portes fermées, chasser nos peurs, et souffler sur nous. Nous ne sommes pas faits pour rester cachés, mais pour être envoyés.", "s": ["Demander à Jésus d'entrer derrière nos portes fermées : peurs, hontes, blessures.", "Recevoir sa paix sur nos cœurs, nos familles et nos finances.", "Recevoir le souffle du Saint-Esprit par la foi.", "Prier pour être envoyés : savoir où et vers qui Dieu nous envoie.", "Prier pour les chrétiens persécutés qui se réunissent en cachette.", "Remercier Dieu pour ce temps de jeûne et lui consacrer le mois de mai."], "dec": "Je demande au Seigneur vers qui il m'envoie ce mois-ci, et je note le nom qui me vient."}, "2027-05-17": {"m": "Après la Pentecôte : la pluie promise", "j": 1, "t": "Je répandrai mon esprit sur toute chair", "ref": "Joël 3.1-2", "v": "Après cela, je répandrai mon esprit sur toute chair ; vos fils et vos filles prophétiseront, vos vieillards auront des songes, et vos jeunes gens des visions.", "o": "Hier, l'Église a célébré la Pentecôte. Pierre avait expliqué ce jour-là que la prophétie de Joël s'accomplissait (Actes 2.16-17). Regarde la liste : fils et filles, vieillards et jeunes gens, et même serviteurs et servantes. Personne n'est mis de côté.\n\nLe Saint-Esprit n'est pas réservé aux pasteurs, aux hommes, aux anciens ou aux plus instruits. La jeune fille du quartier, le vieux papa du village, l'apprenti, le commerçant : tous peuvent être remplis. Ce soir, ne prie pas en spectateur. Ouvre-toi, toi aussi, à cette pluie promise à toute chair.", "s": ["Remercier Dieu pour la Pentecôte et la promesse faite à toute chair.", "Demander une effusion de l'Esprit sur chaque membre, homme ou femme, jeune ou âgé.", "Prier pour les femmes et les jeunes filles du mouvement : qu'elles soient remplies et utilisées.", "Prier pour les anciens : des songes, une sagesse et une vision pour la génération suivante.", "Demander une vision claire de Dieu pour l'avenir du MRJE.", "Prier pour les enfants et les adolescents de nos familles."], "dec": "Je demande au Saint-Esprit de me remplir, simplement, par la foi, et je le remercie de m'exaucer (Luc 11.13)."}, "2027-05-18": {"m": "Après la Pentecôte : la pluie promise", "j": 2, "t": "Des fleuves d'eau vive", "ref": "Jean 7.37-39", "v": "Si quelqu'un a soif, qu'il vienne à moi, et qu'il boive. Celui qui croit en moi, des fleuves d'eau vive couleront de son sein, comme dit l'Écriture. Il dit cela de l'Esprit que devaient recevoir ceux qui croiraient en lui.", "o": "Jésus ne dit pas : « Si quelqu'un est parfait », ni « Si quelqu'un est très spirituel ». Il dit : « Si quelqu'un a soif ». La seule condition pour boire, c'est d'avoir soif et de venir.\n\nEt ce qu'il promet dépasse largement notre soif. Nous venons avec un petit gobelet, il parle de fleuves. L'Esprit ne nous est pas donné pour que l'eau reste en nous, mais pour qu'elle coule vers les autres. Un chrétien rempli devient une source pour sa maison, son quartier, son lieu de travail. Ce soir, confesse ta soif.", "s": ["Confesser notre soif de Dieu, sans faire semblant d'être pleins.", "Demander que des fleuves d'eau vive coulent de nos vies vers les autres.", "Prier pour ceux qui cherchent à étancher leur soif ailleurs : argent, plaisirs, occultisme.", "Prier pour les villages sans eau potable et ceux qui y travaillent.", "Prier pour que nos maisons deviennent des lieux de paix et de rafraîchissement.", "Demander que l'appli et les émissions du MRJE soient une source pour beaucoup."], "dec": "Cette semaine, je partage un message Pause Bible ou un témoignage avec quelqu'un qui a soif de Dieu."}, "2027-05-19": {"m": "Après la Pentecôte : la pluie promise", "j": 3, "t": "Combien plus le Père céleste", "ref": "Luc 11.9-13", "v": "Si donc, méchants comme vous l'êtes, vous savez donner de bonnes choses à vos enfants, à combien plus forte raison le Père céleste donnera-t-il le Saint-Esprit à ceux qui le lui demandent.", "o": "Un papa, même imparfait, ne donne pas un serpent à son enfant qui demande un poisson. Jésus utilise cette image simple pour nous rassurer. Beaucoup ont peur de demander le Saint-Esprit, comme s'ils risquaient de recevoir autre chose, ou comme si Dieu hésitait à le donner.\n\nJésus dit : demandez, cherchez, frappez. Et il conclut : combien plus le Père donnera-t-il le Saint-Esprit à ceux qui le lui demandent. Le Père ne se fait pas prier pour donner le meilleur. Ce dernier soir, demandons avec confiance, comme des enfants qui connaissent le cœur de leur Père.", "s": ["Demander le Saint-Esprit avec la confiance d'un enfant.", "Rejeter la peur et le doute sur la bonté de Dieu.", "Prier pour les papas : qu'ils reflètent la bonté du Père céleste.", "Prier pour ceux qui ont eu un père absent ou dur : guérison du cœur.", "Persévérer : demander, chercher, frapper, pour nos besoins et ceux des autres.", "Remercier Dieu pour ces trois jours et confier le mois de juin."], "dec": "Je remercie Dieu chaque jour cette semaine pour le don du Saint-Esprit, même sans rien ressentir de particulier."}, "2027-06-21": {"m": "Le fruit de l'Esprit", "j": 1, "t": "Le fruit, et non les fruits", "ref": "Galates 5.22-23", "v": "Mais le fruit de l'Esprit, c'est l'amour, la joie, la paix, la patience, la bonté, la bénignité, la fidélité, la douceur, la tempérance ; la loi n'est pas contre ces choses.", "o": "Paul ne dit pas « les fruits », mais « le fruit ». Comme une grappe : tout vient ensemble. On ne peut pas choisir la joie et laisser la patience, prendre la puissance et laisser la douceur.\n\nOn reconnaît un arbre à ses fruits, pas à ses feuilles. Beaucoup de chrétiens ont de belles feuilles : de beaux chants, de belles prières, de beaux habits le dimanche. Mais à la maison, au travail, au volant de la moto, que voit-on ? Ce soir, demandons à l'Esprit de produire en nous ce que nous ne pouvons pas fabriquer nous-mêmes.", "s": ["Demander pardon pour les domaines où notre caractère ne reflète pas Christ.", "Demander à l'Esprit de produire l'amour, surtout envers ceux qui sont difficiles à aimer.", "Prier pour la paix dans les foyers et entre voisins.", "Prier pour la patience des parents envers leurs enfants, et des enfants envers leurs parents.", "Prier pour que notre témoignage à la maison confirme notre témoignage à l'église.", "Prier pour les responsables : un caractère à la hauteur de leur appel."], "dec": "Je demande à un proche, honnêtement : « Quel aspect de mon caractère te blesse ? » et je le présente à Dieu."}, "2027-06-22": {"m": "Le fruit de l'Esprit", "j": 2, "t": "Marchez selon l'Esprit", "ref": "Galates 5.16-17", "v": "Je dis donc : Marchez selon l'Esprit, et vous n'accomplirez pas les désirs de la chair.", "o": "Paul ne dit pas : « Luttez de toutes vos forces contre la chair. » Il dit : « Marchez selon l'Esprit. » C'est comme sur une route : celui qui avance dans la bonne direction n'a pas besoin de penser à toutes les autres directions.\n\nMarcher, c'est quotidien, pas à pas. Ce n'est pas un grand saut une fois par an pendant un jeûne. Ce sont des milliers de petits choix : ce que je regarde, ce que j'écoute, où je vais, avec qui je passe mon temps. Ce soir, demandons la grâce de marcher avec l'Esprit chaque jour, et pas seulement pendant ces trois jours.", "s": ["Demander la force de dire non aux désirs de la chair : impureté, colère, ivresse, jalousie.", "Prier pour les jeunes exposés à la pornographie et à l'immoralité sur les téléphones.", "Demander la sagesse dans nos amitiés et nos fréquentations.", "Prier pour ceux qui luttent contre une dépendance.", "Demander une marche quotidienne avec Dieu, pas seulement des moments forts.", "Prier pour la pureté des fiancés et la fidélité des couples."], "dec": "J'identifie une porte par laquelle la tentation entre dans ma vie (une appli, un lieu, une relation) et je la ferme."}, "2027-06-23": {"m": "Le fruit de l'Esprit", "j": 3, "t": "Demeurez en moi", "ref": "Jean 15.4-5", "v": "Je suis le cep, vous êtes les sarments. Celui qui demeure en moi et en qui je demeure porte beaucoup de fruit, car sans moi vous ne pouvez rien faire.", "o": "Un sarment ne se fatigue pas pour porter du raisin. Il ne pousse pas, il ne force pas. Il reste attaché au cep, et la sève fait le reste. Le secret du fruit, ce n'est pas l'effort, c'est la communion.\n\n« Sans moi, vous ne pouvez rien faire. » Pas « peu de choses ». Rien qui dure pour l'éternité. On peut être très occupé pour Dieu et pourtant détaché de lui. Ce dernier soir, revenons à l'essentiel : demeurer. Rester dans sa Parole, dans la prière, dans l'obéissance. Le fruit viendra en son temps.", "s": ["Demander pardon pour l'activisme sans communion.", "Demander une soif nouvelle de la Parole de Dieu.", "Prier pour la fidélité de chacun dans le plan « Bible en un an ».", "Prier pour ceux qui servent beaucoup et sont fatigués : du repos en Christ.", "Demander que nos activités du second semestre portent un fruit durable.", "Consacrer à Dieu la deuxième moitié de l'année 2027."], "dec": "Je ne commence aucune journée de cette semaine sans avoir lu au moins un passage de la Bible."}, "2027-07-19": {"m": "Les dons de l'Esprit", "j": 1, "t": "Pour l'utilité commune", "ref": "1 Corinthiens 12.4-7", "v": "Or, à chacun la manifestation de l'Esprit est donnée pour l'utilité commune.", "o": "« À chacun. » Personne dans l'Église n'est sans don. Tu n'es peut-être pas prédicateur, ni chantre. Mais l'Esprit a mis en toi quelque chose pour les autres : un don d'accueil, de conseil, de foi, de service, de compassion.\n\nEt le but est clair : « pour l'utilité commune ». Les dons ne sont pas des médailles pour se faire remarquer, ce sont des outils pour construire. Dans un corps, la main ne se vante pas devant le pied. Ce soir, demandons à Dieu de nous montrer notre place et de nous délivrer de la jalousie envers les dons des autres.", "s": ["Remercier Dieu pour les dons qu'il a donnés à chacun dans le mouvement.", "Demander à Dieu de nous révéler le don qu'il a mis en nous.", "Demander pardon pour la jalousie envers les dons des autres, ou le mépris des dons « simples ».", "Prier pour que chaque membre trouve sa place et serve avec joie.", "Prier pour l'équipe des émissions, de l'appli et des réseaux sociaux.", "Prier pour l'unité dans la diversité des dons."], "dec": "Je propose cette semaine mon aide concrète dans un service du mouvement."}, "2027-07-20": {"m": "Les dons de l'Esprit", "j": 2, "t": "Aspirez aux dons spirituels", "ref": "1 Corinthiens 14.1", "v": "Recherchez la charité. Aspirez aussi aux dons spirituels, mais surtout à celui de prophétie.", "o": "Paul vient d'écrire le grand chapitre sur l'amour (1 Corinthiens 13). Puis il dit : « Recherchez la charité. Aspirez aussi aux dons. » Les deux vont ensemble. Les dons sans l'amour font du bruit comme une cymbale ; l'amour sans les dons manque parfois de puissance pour aider.\n\nAspirer, c'est désirer vraiment, demander, chercher. Pas par curiosité, ni pour impressionner, mais pour édifier, exhorter et consoler (1 Corinthiens 14.3). Ce soir, demandons à Dieu des dons qui soignent, qui relèvent et qui consolent, avec un cœur rempli d'amour.", "s": ["Demander d'abord l'amour, avant tout don.", "Aspirer aux dons qui édifient : prophétie, sagesse, foi, guérisons.", "Prier pour un discernement sain face aux faux prophètes et aux manipulations.", "Prier pour que nos réunions édifient, exhortent et consolent.", "Prier pour les malades de nos familles et du mouvement.", "Prier pour les responsables : des dons au service de l'humilité."], "dec": "Pendant ce jeûne, j'apporte une parole d'encouragement à quelqu'un, au nom du Seigneur."}, "2027-07-21": {"m": "Les dons de l'Esprit", "j": 3, "t": "Ranime le don de Dieu", "ref": "2 Timothée 1.6-7", "v": "C'est pourquoi je t'exhorte à ranimer le don de Dieu que tu as reçu par l'imposition de mes mains. Car ce n'est pas un esprit de timidité que Dieu nous a donné, mais un esprit de force, d'amour et de sagesse.", "o": "Timothée était jeune, peut-être timide, et sous pression. Paul lui écrit : ranime le don. Le verbe évoque des braises qu'on souffle pour qu'elles redeviennent flamme. Le don n'avait pas disparu ; il était sous la cendre.\n\nCombien d'entre nous ont reçu un appel, une vision, un talent, et l'ont laissé s'endormir à cause de la peur, des critiques ou des échecs ? Dieu ne nous a pas donné un esprit de timidité. Ce dernier soir, soufflons sur nos braises. Ce que Dieu a mis en toi n'est pas mort.", "s": ["Présenter à Dieu un don, un appel ou un projet laissé de côté.", "Rejeter l'esprit de timidité et de peur, au nom de Jésus.", "Recevoir un esprit de force, d'amour et de sagesse.", "Prier pour les jeunes serviteurs découragés par les critiques.", "Prier pour les projets du mouvement : livre, émissions, évangélisation, réseaux.", "Confier le mois d'août au Seigneur."], "dec": "Je fais cette semaine un premier pas concret pour reprendre le don ou le projet que j'avais abandonné."}, "2027-08-16": {"m": "Prier dans l'Esprit", "j": 1, "t": "L'Esprit nous aide dans notre faiblesse", "ref": "Romains 8.26-27", "v": "De même aussi l'Esprit nous aide dans notre faiblesse, car nous ne savons pas ce qu'il nous convient de demander dans nos prières. Mais l'Esprit lui-même intercède par des soupirs inexprimables.", "o": "Il y a des soirs où l'on ne sait plus quoi dire à Dieu. La douleur est trop forte, la situation trop compliquée, les mots ne viennent plus. Paul nous rassure : ce n'est pas un échec spirituel, c'est notre faiblesse, et l'Esprit vient justement nous aider là.\n\nQuand nos mots s'arrêtent, sa prière continue. Il connaît la volonté de Dieu mieux que nous. Ce soir, n'aie pas peur des silences, des soupirs, des larmes. Ils peuvent devenir une prière que l'Esprit porte devant le Père. Prier, ce n'est pas faire de beaux discours, c'est s'appuyer sur lui.", "s": ["Remercier Dieu parce que l'Esprit prie avec nous et pour nous.", "Présenter à Dieu, même sans mots, les situations qui nous dépassent.", "Prier pour ceux qui ont arrêté de prier par découragement.", "Prier pour ceux qui traversent le deuil, la maladie ou l'injustice.", "Demander que l'Esprit nous apprenne à prier selon la volonté de Dieu.", "Prier pour les mamans qui prient seules pour leurs enfants."], "dec": "Je prends cinq minutes chaque soir de cette semaine pour rester simplement en silence devant Dieu."}, "2027-08-17": {"m": "Prier dans l'Esprit", "j": 2, "t": "En tout temps, toutes sortes de prières", "ref": "Éphésiens 6.18", "v": "Faites en tout temps par l'Esprit toutes sortes de prières et de supplications. Veillez à cela avec une entière persévérance, et priez pour tous les saints.", "o": "Ce verset arrive juste après la description de l'armure de Dieu : la ceinture, la cuirasse, le bouclier, l'épée. Mais un soldat bien équipé qui ne se bat pas ne gagne rien. La prière est le combat lui-même.\n\n« En tout temps », « toutes sortes », « persévérance », « pour tous les saints ». Paul ne parle pas d'une prière d'urgence quand ça va mal, mais d'une vie de prière. Ce soir, élargissons notre prière au-delà de nos besoins personnels. Prions pour nos frères et sœurs, ici et ailleurs. Veillons les uns sur les autres.", "s": ["Revêtir l'armure de Dieu par la prière (Éphésiens 6.13-17).", "Prier pour chaque administrateur et responsable du MRJE, par son nom.", "Prier pour les frères et sœurs de Kaboli.", "Prier pour les chrétiens persécutés dans le monde.", "Prier pour les familles du mouvement en difficulté.", "Demander la persévérance dans la prière, même quand rien ne semble changer."], "dec": "Je choisis trois frères ou sœurs et je prie pour eux nommément chaque jour jusqu'au prochain mois."}, "2027-08-18": {"m": "Prier dans l'Esprit", "j": 3, "t": "Vous édifiant vous-mêmes", "ref": "Jude 20-21", "v": "Pour vous, bien-aimés, vous édifiant vous-mêmes sur votre très sainte foi, et priant par le Saint-Esprit, maintenez-vous dans l'amour de Dieu, en attendant la miséricorde de notre Seigneur Jésus-Christ pour la vie éternelle.", "o": "Jude écrit à une Église troublée par de faux enseignants. Il pourrait leur dire : « Fuyez, cachez-vous. » Il leur dit plutôt : construisez-vous. Édifiez-vous sur la foi, priez par l'Esprit, maintenez-vous dans l'amour de Dieu.\n\nOn ne peut pas toujours empêcher les vents mauvais de souffler. Mais une maison bien bâtie tient debout. La prière par l'Esprit fortifie l'intérieur. Ce dernier soir, prenons la responsabilité de notre propre croissance spirituelle. Personne ne priera à ta place. Bâtis ta maison, brique après brique.", "s": ["Demander d'être fortifiés intérieurement par l'Esprit (Éphésiens 3.16).", "Prier pour être gardés des faux enseignements et des fausses doctrines.", "Demander une foi solide, fondée sur la Parole et non sur les émotions.", "Prier pour ceux qui ont été blessés par de faux serviteurs.", "Prier pour la rentrée scolaire et universitaire qui approche.", "Remercier Dieu pour ces trois jours et confier le mois de septembre."], "dec": "Je choisis un livre de la Bible à lire en entier ce mois-ci pour me construire."}, "2027-09-20": {"m": "Conduits par l'Esprit", "j": 1, "t": "Ceux qui sont conduits par l'Esprit", "ref": "Romains 8.14-16", "v": "car tous ceux qui sont conduits par l'Esprit de Dieu sont fils de Dieu.", "o": "Un fils ne vit pas comme un esclave. L'esclave obéit par peur, le fils marche avec son père par confiance. Paul dit que la marque des enfants de Dieu, c'est d'être conduits par l'Esprit.\n\nÊtre conduit suppose d'accepter de ne pas tout décider seul. Les études, le mariage, le travail, un voyage, un investissement : combien de décisions prenons-nous sans jamais demander l'avis du Saint-Esprit ? Ce soir, présentons-lui nos décisions de cette rentrée. Demandons-lui de nous conduire, et acceptons d'être conduits, même quand le chemin ne ressemble pas à nos plans.", "s": ["Remercier Dieu parce que nous sommes ses enfants, et non des esclaves de la peur.", "Présenter au Saint-Esprit nos décisions importantes de cette rentrée.", "Prier pour les élèves et les étudiants qui choisissent une orientation.", "Prier pour les jeunes qui cherchent un conjoint : la direction de Dieu.", "Prier pour ceux qui cherchent du travail ou veulent lancer une activité.", "Demander un cœur docile, prêt à suivre même quand c'est difficile."], "dec": "Avant toute décision importante cette semaine, je prends un temps de prière et j'attends la paix de Dieu."}, "2027-09-21": {"m": "Conduits par l'Esprit", "j": 2, "t": "Quand l'Esprit ferme une porte", "ref": "Actes 16.6-10", "v": "Ayant été empêchés par le Saint-Esprit d'annoncer la parole dans l'Asie, ils traversèrent la Phrygie et le pays de Galatie. Arrivés près de la Mysie, ils se disposaient à entrer en Bithynie ; mais l'Esprit de Jésus ne le leur permit pas.", "o": "Paul voulait prêcher en Asie : bonne idée. Puis en Bithynie : encore une bonne idée. Et deux fois, l'Esprit dit non. On imagine la frustration. Puis vient la vision de l'homme macédonien, et l'Évangile entre en Europe.\n\nUn « non » de Dieu n'est pas toujours un rejet, c'est souvent une redirection. La porte fermée nous protège ou nous oriente vers quelque chose de plus grand. Ce soir, remercions Dieu même pour les portes qu'il a fermées cette année. Elles faisaient peut-être partie de sa conduite.", "s": ["Remercier Dieu pour les portes qu'il a fermées pour nous protéger.", "Demander la paix face aux projets qui n'ont pas abouti.", "Demander une vision claire pour la suite, comme Paul à Troas.", "Prier pour ceux qui sont amers à cause d'un échec ou d'un refus.", "Prier pour l'Évangile dans les villes et villages où le MRJE n'est pas encore.", "Demander la sensibilité pour entendre les « oui » et les « non » de l'Esprit."], "dec": "J'écris une porte fermée de ma vie et je remercie Dieu pour ce qu'elle m'a peut-être évité."}, "2027-09-22": {"m": "Conduits par l'Esprit", "j": 3, "t": "Il vous conduira dans toute la vérité", "ref": "Jean 16.13-14", "v": "Quand le consolateur sera venu, l'Esprit de vérité, il vous conduira dans toute la vérité ; car il ne parlera pas de lui-même, mais il dira tout ce qu'il aura entendu, et il vous annoncera les choses à venir.", "o": "Nous vivons une époque où chacun a « sa vérité ». Sur les réseaux sociaux, mille voix nous parlent chaque jour. Jésus promet un guide fiable : l'Esprit de vérité. Et il donne une marque pour le reconnaître : « Il me glorifiera » (Jean 16.14).\n\nTout ce qui vient vraiment du Saint-Esprit nous ramène à Jésus et à sa Parole. Une révélation qui nous éloigne de la Bible, qui flatte notre orgueil ou qui détourne de Christ n'est pas de lui. Ce dernier soir, demandons d'aimer la vérité, même quand elle dérange.", "s": ["Demander l'amour de la vérité, même quand elle nous dérange.", "Prier pour le discernement face aux fausses informations et aux faux prophètes.", "Prier pour que nos enseignements glorifient toujours Jésus.", "Prier pour les responsables d'églises : fidélité à la Parole.", "Prier pour les jeunes troublés par les doutes et les questions sur la foi.", "Confier le dernier trimestre de 2027 au Seigneur."], "dec": "Je vérifie dans la Bible un enseignement que j'ai entendu récemment, avant de le partager."}, "2027-10-18": {"m": "Hardiesse pour l'Évangile", "j": 1, "t": "Le lieu trembla", "ref": "Actes 4.29-31", "v": "Quand ils eurent prié, le lieu où ils étaient assemblés trembla ; ils furent tous remplis du Saint-Esprit, et ils annonçaient la parole de Dieu avec assurance.", "o": "Pierre et Jean viennent d'être menacés par les autorités : interdiction de parler de Jésus. L'Église se réunit pour prier. Que demandent-ils ? Pas la protection, pas la fin des menaces. Ils demandent : « Donne à tes serviteurs d'annoncer ta parole avec une pleine assurance. »\n\nEt Dieu répond de façon spectaculaire : le lieu tremble, ils sont remplis à nouveau. Remarque : ils avaient déjà été remplis à la Pentecôte. Ici, ils sont remplis encore. On a besoin de nouvelles effusions pour de nouveaux combats. Ce soir, demandons non pas une vie facile, mais l'audace.", "s": ["Demander l'audace d'annoncer Jésus malgré les moqueries ou l'opposition.", "Demander une nouvelle effusion de l'Esprit sur ceux qui ont déjà été remplis.", "Prier pour les sorties d'évangélisation du mercredi.", "Prier pour les chrétiens menacés à cause de leur foi.", "Demander des signes et des guérisons qui confirment la Parole (Actes 4.30).", "Prier pour les nouveaux comptes Facebook, YouTube et TikTok du MRJE : qu'ils touchent beaucoup de vies."], "dec": "Je partage ma foi, cette semaine, avec quelqu'un que je n'aurais jamais osé aborder."}, "2027-10-19": {"m": "Hardiesse pour l'Évangile", "j": 2, "t": "Avance, et approche-toi de ce char", "ref": "Actes 8.26-35", "v": "L'Esprit dit à Philippe : Avance, et approche-toi de ce char.", "o": "Philippe était au cœur d'un réveil à Samarie : des foules, des miracles, de la joie. Et l'Esprit l'envoie sur une route déserte, pour une seule personne. Il obéit, il court, il entend l'homme lire Ésaïe, et il commence par une question : « Comprends-tu ce que tu lis ? »\n\nL'évangélisation n'est pas toujours une grande croisade. Souvent, c'est une rencontre, une conversation, un moment préparé par Dieu. L'Esprit connaît déjà les cœurs prêts. Ce soir, demandons-lui de nous envoyer vers les « eunuques éthiopiens » de notre entourage, ceux qui cherchent déjà.", "s": ["Demander à l'Esprit de nous conduire vers les personnes déjà préparées.", "Demander la promptitude de Philippe : obéir sans tarder.", "Prier pour les voyageurs, les conducteurs de taxi-moto, les commerçants que nous croisons.", "Prier pour savoir poser les bonnes questions et écouter.", "Prier pour les personnes qui lisent la Bible sans la comprendre.", "Prier pour les visites aux malades et aux familles."], "dec": "Je reste attentif chaque jour à une « rencontre divine » et j'obéis à la première impulsion de l'Esprit."}, "2027-10-20": {"m": "Hardiesse pour l'Évangile", "j": 3, "t": "Une démonstration d'Esprit et de puissance", "ref": "1 Corinthiens 2.1-5", "v": "et ma parole et ma prédication ne reposaient pas sur les discours persuasifs de la sagesse, mais sur une démonstration d'Esprit et de puissance, afin que votre foi fût fondée, non sur la sagesse des hommes, mais sur la puissance de Dieu.", "o": "Paul était un homme très instruit. Il aurait pu impressionner les Corinthiens par ses discours. Il choisit autre chose : ne connaître que « Jésus-Christ, et Jésus-Christ crucifié », et compter sur la puissance de l'Esprit.\n\nIl avoue même qu'il était « dans un état de faiblesse, de crainte et de grand tremblement ». Ce n'est pas le prédicateur fort qui convainc, c'est l'Esprit qui agit à travers un serviteur faible. Ce dernier soir, déposons notre peur de mal parler. Dieu n'a pas besoin de nos beaux discours, il a besoin de notre disponibilité.", "s": ["Déposer devant Dieu la peur de mal parler ou de ne pas savoir.", "Demander que nos messages, nos émissions et nos publications portent la puissance de l'Esprit.", "Prier pour ceux qui préparent Pause Bible, la prière et Jésus guérit toujours.", "Prier pour que la foi des nouveaux convertis soit fondée sur Dieu, pas sur les hommes.", "Prier pour les écoles, les universités et les lieux de travail : que Christ y soit annoncé.", "Confier au Seigneur le mois de novembre."], "dec": "Je témoigne simplement, cette semaine, de ce que Jésus a fait dans ma vie, sans chercher à bien parler."}, "2027-11-15": {"m": "Par mon Esprit", "j": 1, "t": "Ni par la puissance, ni par la force", "ref": "Zacharie 4.6", "v": "Alors il reprit et me dit : C'est ici la parole que l'Éternel adresse à Zorobabel : Ce n'est ni par la puissance ni par la force, mais c'est par mon esprit, dit l'Éternel des armées.", "o": "Zorobabel devait rebâtir le temple après l'exil. Peu de moyens, beaucoup d'opposition, un peuple découragé. La montagne devant lui semblait immense. Dieu lui dit : ce ne sera pas par tes moyens, mais par mon Esprit.\n\nNous aussi, nous avons de grands projets et de petits moyens : un livre à imprimer, une appli à faire connaître, des émissions, des sorties, des familles à aider. La tentation est de tout ramener à l'argent et aux relations. Ce soir, rappelons-nous que Dieu peut aplanir les montagnes (Zacharie 4.7). Ne méprisons pas les petits commencements.", "s": ["Remettre à Dieu les projets qui nous dépassent.", "Prier pour l'impression et la diffusion du livre Pause Bible 2027.", "Prier pour les finances du mouvement et pour des donateurs fidèles.", "Prier pour ceux qui portent des projets familiaux ou professionnels difficiles.", "Rejeter le découragement face aux « petits commencements » (Zacharie 4.10).", "Demander que tout ce que nous faisons soit fait par son Esprit."], "dec": "Je confie à Dieu, par écrit, une « montagne » de ma vie, et je déclare Zacharie 4.6 dessus chaque jour."}, "2027-11-16": {"m": "Par mon Esprit", "j": 2, "t": "Revêtu de l'Esprit de l'Éternel", "ref": "Juges 6.12-16, 34", "v": "Gédéon fut revêtu de l'esprit de l'Éternel ; il sonna de la trompette, et Abiézer fut convoqué pour marcher à sa suite.", "o": "Quand l'ange trouve Gédéon, celui-ci se cache dans un pressoir pour battre son blé. Il a peur, il doute, il se trouve trop petit : « Ma famille est la plus pauvre, et je suis le plus petit dans la maison de mon père. » Dieu l'appelle pourtant « vaillant héros ».\n\nPlus loin, le texte dit littéralement que l'Esprit de l'Éternel « revêtit » Gédéon, comme un habit. Le même homme peureux sonne la trompette et rassemble un peuple. Dieu ne cherche pas des héros, il revêt des gens ordinaires. Ce soir, laisse-le te revêtir.", "s": ["Demander pardon pour nos excuses : trop jeune, trop pauvre, trop petit.", "Demander à être revêtus de l'Esprit de l'Éternel.", "Prier pour ceux qui se cachent, comme Gédéon dans le pressoir.", "Prier pour les jeunes leaders que Dieu suscite dans le mouvement.", "Prier pour les régions du nord exposées à l'insécurité : protection et paix.", "Demander le courage de « sonner la trompette » là où Dieu nous place."], "dec": "Je fais cette semaine une chose que la peur m'empêchait de faire pour Dieu."}, "2027-11-17": {"m": "Par mon Esprit", "j": 3, "t": "Ils renouvellent leur force", "ref": "Ésaïe 40.28-31", "v": "Mais ceux qui se confient en l'Éternel renouvellent leur force. Ils prennent le vol comme les aigles ; ils courent, et ne se lassent point, ils marchent, et ne se fatiguent point.", "o": "La fin de l'année approche. Beaucoup sont fatigués : le travail, les dettes, les responsabilités, les combats spirituels. Ésaïe ne dit pas que les jeunes ne se fatigueront jamais. Il dit même le contraire : « Les adolescents se fatiguent et se lassent. »\n\nMais il y a une force qui ne vient pas de l'âge ni de la santé : celle de ceux qui se confient en l'Éternel. L'aigle ne bat pas des ailes tout le temps ; il se laisse porter par les courants. Ce dernier soir, déposons notre fatigue et laissons l'Esprit nous porter.", "s": ["Déposer devant Dieu notre fatigue physique, émotionnelle et spirituelle.", "Demander le renouvellement de nos forces pour la fin de l'année.", "Prier pour les responsables épuisés : repos, protection, renouvellement.", "Prier pour les malades et les personnes âgées.", "Prier pour les mamans qui portent seules de lourdes charges.", "Confier au Seigneur le mois de décembre et les fêtes de fin d'année."], "dec": "Je prends cette semaine un vrai temps de repos devant Dieu, sans culpabilité."}, "2027-12-20": {"m": "Prêts pour sa venue", "j": 1, "t": "De l'huile dans nos lampes", "ref": "Matthieu 25.1-13", "v": "mais les sages prirent, avec leurs lampes, de l'huile dans des vases.", "o": "Les dix jeunes filles avaient toutes une lampe. Toutes attendaient l'époux. Toutes se sont endormies. La différence ne se voyait pas au début : elle était dans les réserves. Les sages avaient prévu de l'huile.\n\nDans la Bible, l'huile est souvent une image de l'Esprit. On ne peut pas emprunter la relation des autres avec Dieu au dernier moment. Les folles ont demandé de l'huile aux sages, mais c'était trop tard. À la fin de cette année, la question est simple : as-tu une réserve personnelle ? Ce soir, remplissons nos vases.", "s": ["Demander pardon pour une vie chrétienne d'apparence, sans réserve intérieure.", "Demander que l'Esprit remplisse nos « vases » de manière durable.", "Prier pour être prêts pour le retour de Jésus.", "Prier pour les membres endormis spirituellement : un réveil avant qu'il ne soit trop tard.", "Prier pour ceux qui ne connaissent pas encore le Seigneur dans nos familles.", "Prier pour les fêtes de Noël : qu'elles soient centrées sur Christ."], "dec": "Je fixe, pour l'année 2028, un rendez-vous quotidien avec Dieu que je ne négocierai pas."}, "2027-12-21": {"m": "Prêts pour sa venue", "j": 2, "t": "L'Esprit du Seigneur est sur moi", "ref": "Luc 4.16-21", "v": "L'Esprit du Seigneur est sur moi, parce qu'il m'a oint pour annoncer une bonne nouvelle aux pauvres ; il m'a envoyé pour guérir ceux qui ont le cœur brisé, pour proclamer aux captifs la délivrance, et aux aveugles le recouvrement de la vue, pour renvoyer libres les opprimés, pour publier une année de grâce du Seigneur.", "o": "Dans la synagogue de Nazareth, Jésus ouvre le rouleau d'Ésaïe et lit ce passage. Puis il dit : « Aujourd'hui cette parole de l'Écriture, que vous venez d'entendre, est accomplie. » Voilà le programme de son ministère.\n\nRegarde à qui s'adresse l'onction : les pauvres, les cœurs brisés, les captifs, les aveugles, les opprimés. L'Esprit ne nous est pas donné pour une vie spirituelle confortable, mais pour les blessés. En ce temps de Noël, où beaucoup sont seuls, pauvres ou brisés, demandons cette même onction pour aller vers eux.", "s": ["Remercier Jésus pour sa venue et son œuvre de libération.", "Prier pour les pauvres, les orphelins, les veuves et les personnes seules en cette fin d'année.", "Prier pour la guérison des cœurs brisés dans nos familles.", "Proclamer la délivrance sur ceux qui sont captifs : addictions, occultisme, peur.", "Demander l'onction pour servir les blessés autour de nous.", "Prier pour une « année de grâce du Seigneur » en 2028."], "dec": "Pendant ces fêtes, je visite ou j'aide concrètement une personne seule ou dans le besoin."}, "2027-12-22": {"m": "Prêts pour sa venue", "j": 3, "t": "L'Esprit et l'épouse disent : Viens", "ref": "Apocalypse 22.17, 20", "v": "Et l'Esprit et l'épouse disent : Viens. Et que celui qui entend dise : Viens. Et que celui qui a soif vienne ; que celui qui veut, prenne de l'eau de la vie, gratuitement.", "o": "La Bible se termine par une double invitation. D'abord vers le ciel : l'Esprit et l'Église disent à Jésus « Viens ». Ensuite vers la terre : « Que celui qui a soif vienne. » L'Église attend son Seigneur et invite le monde.\n\nC'est le dernier rendez-vous des Jours du Saint-Esprit de cette année. Douze mois de jeûne et de prière, de la promesse du Père à ce cri final. Ce soir, unissons notre voix à celle de l'Esprit : « Viens, Seigneur Jésus ! » Et que notre vie entière devienne une invitation pour ceux qui ont soif.", "s": ["Remercier Dieu pour chaque rendez-vous des Jours du Saint-Esprit de cette année.", "Crier avec l'Esprit : « Viens, Seigneur Jésus ! » (Apocalypse 22.20).", "Prier pour ceux qui ont soif autour de nous : qu'ils viennent à la source.", "Remercier Dieu pour ce qu'il a fait dans le MRJE en 2027.", "Présenter au Seigneur l'année 2028 : vision, programmes, finances, unité.", "Bénir chaque membre, chaque famille et chaque antenne du mouvement."], "dec": "J'invite une personne à rejoindre le premier rendez-vous des Jours du Saint-Esprit de 2028."}};
 const JGT={
 "2027-01-02": {
 "t": "Jésus est le même aujourd'hui",
@@ -2843,19 +3077,19 @@ const JGT={
 }
 };
 function sessNext(obj){const ks=Object.keys(obj).sort();return ks.find(k=>k>=todayISO)||ks[ks.length-1]}
-function priText(d){const s=PRI[d];return `*🙏 PRIÈRE DU LUNDI – ${fmt(d,{day:"numeric",month:"long",year:"numeric"})} · 23h*\n*THÈME : ${s.t}*\n*Texte : ${s.ref}*\n« ${s.v} »\n\n${s.o}\n\n*Sujets de prière :*\n${s.s.map((x,i)=>(i+1)+". "+x).join("\n")}\n\n— MRJE, Mouvement de Réveil des Jeunes Évangélistes`}
-function jgtText(d){const s=JGT[d];return `*✝️ JÉSUS GUÉRIT TOUJOURS – ${fmt(d,{day:"numeric",month:"long",year:"numeric"})} · 21h*\n*THÈME : ${s.t}*\n*Textes : ${s.ref}*\n\n${s.m}\n\n*Prions ensemble :*\n${s.p.map((x,i)=>(i+1)+". "+x).join("\n")}\n\n— MRJE, Mouvement de Réveil des Jeunes Évangélistes`}
+function priText(d){const s=PRI[d],inf=shInfo("pri",d);return `${shHead(inf)}\n\n« ${s.v} »\n\n${s.o}\n\n*Sujets de prière :*\n${s.s.map((x,i)=>(i+1)+". "+x).join("\n")}${shFoot(inf)}`}
+function jgtText(d){const s=JGT[d],inf=shInfo("jgt",d);return `${shHead(inf)}\n\n${s.m}\n\n*Prions ensemble :*\n${s.p.map((x,i)=>(i+1)+". "+x).join("\n")}${shFoot(inf)}`}
 function sessCard(kind,d,open){
   const P=kind==="pri",s=(P?PRI:JGT)[d];
-  const body=P?`<div class="verse">« ${esc(s.v)} » <b>${esc(s.ref)}<\/b><\/div><p>${esc(s.o)}<\/p><h4>Sujets de prière<\/h4><ol>${s.s.map(x=>`<li>${esc(x)}<\/li>`).join("")}<\/ol>`
-             :`<p class="refs">${esc(s.ref)}<\/p><p>${esc(s.m)}<\/p><h4>Prions ensemble<\/h4><ol>${s.p.map(x=>`<li>${esc(x)}<\/li>`).join("")}<\/ol>`;
+  const body=P?`<div class="verse">« ${esc(s.v)} » <b>${esc(s.ref)}<\/b><\/div><p>${esc(s.o).replace(/\n+/g,"<br>")}<\/p><h4>Sujets de prière<\/h4><ol>${s.s.map(x=>`<li>${esc(x)}<\/li>`).join("")}<\/ol>`
+             :`<p class="refs">${esc(s.ref)}<\/p><p>${esc(s.m).replace(/\n+/g,"<br>")}<\/p><h4>Prions ensemble<\/h4><ol>${s.p.map(x=>`<li>${esc(x)}<\/li>`).join("")}<\/ol>`;
   let au=null;try{au=(REMOTE.audios_em||[]).find(a=>a.emission===kind&&a.date===d)}catch(e){}
-  const aud=au?`<div class="player sessau"><b>🎧 Écouter l'émission<\/b>${au.orateur?`<small> · ${esc(au.orateur)}<\/small>`:""}<audio controls preload="none" src="${esc(au.url)}"><\/audio><button class="chip" data-dla="${esc(au.url)}" data-n="MRJE-${P?"Priere":"Jesus-guerit-toujours"}-${d}">⬇️ Télécharger l'audio<\/button><\/div>`:"";
-  return `<details class="sess"${open?" open":""}><summary><span class="sd">${esc(fmt(d,{weekday:"long",day:"numeric",month:"long"}))}${au?" · 🎧":""}<\/span><b>${esc(s.t)}<\/b><\/summary>${aud}${body}<button class="wa-btn" data-sess="${kind}" data-d="${d}">Copier pour WhatsApp<\/button><\/details>`;
+  const aud=au?`<div class="player sessau"><b>🎧 Écouter l'émission<\/b>${au.orateur?`<small> · ${esc(au.orateur)}<\/small>`:""}<audio controls preload="none" src="${esc(au.url)}"><\/audio><button class="chip" data-dla="${esc(au.url)}" data-n="MRJE-${P?"Priere":"Jesus-guerit-toujours"}-${d}">⬇️ Télécharger l'audio<\/button><button class="chip" data-sh="${kind}" data-d="${d}" data-au="1">📤 Partager l'audio<\/button><\/div>`:"";
+  return `<details class="sess"${open?" open":""}><summary><span class="sd">${esc(fmt(d,{weekday:"long",day:"numeric",month:"long"}))}${au?" · 🎧":""}<\/span><b>${esc(s.t)}<\/b><\/summary>${aud}${body}<button class="wa-btn" data-sh="${kind}" data-d="${d}">📤 Partager<\/button> <button class="chip" data-sess="${kind}" data-d="${d}">📋 Copier le texte<\/button><\/details>`;
 }
 function renderSess(kind){
   const P=kind==="pri",obj=P?PRI:JGT,el=$(P?"#priere":"#jesus-guerit");if(!el||!Object.keys(obj).length)return;
-  const adm=isAdm(),soon=new Date(localNow().getTime()+6*864e5).toISOString().slice(0,10);
+  const adm=canEm(kind),soon=new Date(localNow().getTime()+6*864e5).toISOString().slice(0,10);
   let nx=sessNext(obj);if(!adm&&nx>soon)nx=Object.keys(obj).sort().filter(k=>k<=todayISO).pop();
   const ks=Object.keys(obj).sort().filter(k=>adm||k<=todayISO);
   if(!nx){el.innerHTML=`<button class="back" data-back="emissions">← Émissions<\/button><h2>${P?"Prière et intercession":"Jésus guérit toujours"}<\/h2><p class="lead">Les fiches seront disponibles chaque semaine, quelques jours avant l'émission.<\/p>`;bindBack(el);return}
@@ -2866,6 +3100,7 @@ function renderSess(kind){
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sess]");if(!b)return;e.preventDefault();copyText(b.dataset.sess==="pri"?priText(b.dataset.d):jgtText(b.dataset.d))});
 
+BASE_FI.pri={...PRI};BASE_FI.jgt={...JGT};
 applyRemote();
 renderHome();renderBible();renderEm();renderMonths();renderFilters();renderCal();renderProg();renderMem();renderAnt();route();
 /* images : si elles ne sont pas dans img/, les chercher à la racine du site */
@@ -3015,6 +3250,14 @@ body.noscroll{overflow:hidden}
 .vtl{max-height:300px;overflow:auto;border:1px solid #d9cce4;border-radius:12px;padding:6px;position:relative;background:#fff}.vtr{display:flex;gap:6px;align-items:flex-start;padding:6px;border-radius:10px;color:#2e1645}.vtr.on{background:#f3e9fa}.vtr span{flex:1;font-size:15px;line-height:1.4}.vtr .chip{padding:6px 9px;flex:none}.vtr .chip.on{background:#2e7d5b}
 .vmvid{width:100%;max-height:60vh;border-radius:14px;background:#000;margin:8px 0}
 </style>
-<style>.sessau{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px}.sessau audio{width:100%}.sessau .chip{align-self:flex-start}</style>
+<style>#shSheet .shin{max-height:94vh;overflow:auto}.sho{display:flex;align-items:center;gap:14px;text-align:left;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;cursor:pointer;width:100%}.sho[hidden]{display:none}.sho i{font-style:normal;font-size:26px;flex:none}.sho span b{display:block;font-weight:600;line-height:1.3}#shSheet .sho small{display:block;margin:2px 0 0;font-size:13px;line-height:1.35}.sho.rdy{background:#1a7f43;border-color:#1a7f43;color:#fff}#shSheet .sho.rdy small{opacity:.95}.sho:disabled{opacity:.75}.sessau{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px}.sessau audio{width:100%}.sessau .chip{align-self:flex-start}</style>
+<style>.aprev.mk{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.kp{position:relative}.kp img{width:84px;height:84px;object-fit:cover;border-radius:10px;display:block}
+.kp button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#c62828;color:#fff;font-weight:700}.tiles .tile{cursor:default}</style>
+<style>
+.jsehead{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#4f2770,#c8622e);color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0 14px}
+.jsehead span{font-size:30px}.jsehead small{display:block;opacity:.9}.jdec{background:#fff6e5;border-left:4px solid #f0b400;padding:10px 12px;border-radius:10px;color:#4a3200}
+.jsem{margin:16px 0 6px;font:600 15px Outfit,sans-serif;color:#4f2770}.jfast ul{padding-left:18px}.jfast li{margin:6px 0}
+.ic.em-jse,.tile.em-jse{background:linear-gradient(135deg,#c8622e,#f0b400)!important;color:#fff}
+</style>
 </body>
 </html>
